@@ -74,7 +74,6 @@ EXTERN int	MouseR;
 EXTERN int	MouseM;
 EXTERN int	CtrlKey;
 EXTERN float CCDZoom; //float CCDZoom = 0.3f*180.0f / (GFloat)M_PI;
-EXTERN char ScriptOutput[][512];
 //extern bool ObjectBallFlag;
 EXTERN char ScriptErrorStr[];
 EXTERN int ViewType;
