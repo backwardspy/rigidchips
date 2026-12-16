@@ -283,6 +283,77 @@ static void SaveMapping(HWND hDlg, InputDialogState* pState, DWORD dwAction, con
 	ApplyMappings(hDlg, pState);
 }
 
+// Find a menu command that the key starts with no modifier key.
+// The menu accelerators also operate when an action uses the key.
+// The function returns FALSE if no accelerator uses the key.
+static BOOL FindAccelerator(DWORD dwType, WORD* pwCommand)
+{
+	// DirectInput identifies the keys by scan code. The accelerators use virtual keys.
+	// Scan codes from 0x80 have the extended prefix 0xE0.
+	const UINT uScan = DIDFT_GETINSTANCE(dwType);
+	const UINT uVirtualKey = MapVirtualKey(uScan >= 0x80 ? (0xE000 | (uScan & 0x7F)) : uScan, MAPVK_VSC_TO_VK_EX);
+	if (uVirtualKey == 0)
+		return FALSE;
+
+	HACCEL hAccel = LoadAccelerators(GetModuleHandle(NULL), MAKEINTRESOURCE(IDR_MAIN_ACCEL));
+	const int nAccel = hAccel ? CopyAcceleratorTable(hAccel, NULL, 0) : 0;
+	if (nAccel <= 0)
+		return FALSE;
+
+	ACCEL* rgAccel = new ACCEL[nAccel];
+	const int nCopied = CopyAcceleratorTable(hAccel, rgAccel, nAccel);
+	BOOL bFound = FALSE;
+	for (int i = 0; i < nCopied && !bFound; i++) {
+		if ((rgAccel[i].fVirt & FVIRTKEY) && !(rgAccel[i].fVirt & (FSHIFT | FCONTROL | FALT)) &&
+			rgAccel[i].key == uVirtualKey) {
+			*pwCommand = rgAccel[i].cmd;
+			bFound = TRUE;
+		}
+	}
+	delete[] rgAccel;
+	return bFound;
+}
+
+// Tell the user that the key also starts a menu command.
+// The function returns TRUE if the user wants to use the key.
+static BOOL ConfirmAccelerator(HWND hDlg, LPDIRECTINPUTDEVICE8 pdidDevice, DWORD dwType, LPCTSTR strAction)
+{
+	WORD wCommand;
+	if (!FindAccelerator(dwType, &wCommand))
+		return TRUE;
+
+	DIDEVICEOBJECTINSTANCE didoi;
+	ZeroMemory(&didoi, sizeof(didoi));
+	didoi.dwSize = sizeof(didoi);
+	if (FAILED(pdidDevice->GetObjectInfo(&didoi, dwType & CONTROL_ID_MASK, DIPH_BYID)))
+		_sntprintf_s(didoi.tszName, MAX_PATH, _TRUNCATE, TEXT("This key"));
+
+	// The menu text has "&" before the access key, and a tab before the shortcut key.
+	// Remove them.
+	TCHAR strMenu[MAX_PATH];
+	TCHAR strCommand[MAX_PATH];
+	DWORD dwLength = 0;
+	HMENU hMenu = GetMenu(GetWindow(hDlg, GW_OWNER));
+	if (hMenu && GetMenuString(hMenu, wCommand, strMenu, MAX_PATH, MF_BYCOMMAND) > 0) {
+		for (const TCHAR* pch = strMenu; *pch && *pch != TEXT('\t') && dwLength < MAX_PATH - 1; pch++) {
+			if (*pch != TEXT('&'))
+				strCommand[dwLength++] = *pch;
+		}
+	}
+	strCommand[dwLength] = 0;
+
+	TCHAR strMessage[3 * MAX_PATH + 200];
+	if (dwLength > 0)
+		_sntprintf_s(strMessage, 3 * MAX_PATH + 200, _TRUNCATE,
+			TEXT("%s is also the shortcut for \"%s\" in the menu, so pressing it will do both.\n\nUse it for \"%s\" anyway?"),
+			didoi.tszName, strCommand, strAction);
+	else
+		_sntprintf_s(strMessage, 3 * MAX_PATH + 200, _TRUNCATE,
+			TEXT("%s is also a menu shortcut, so pressing it will do both.\n\nUse it for \"%s\" anyway?"),
+			didoi.tszName, strAction);
+	return MessageBox(hDlg, strMessage, TEXT("Configure Input"), MB_YESNO | MB_ICONWARNING) == IDYES;
+}
+
 static BOOL CALLBACK EnumControlsCB(LPCDIDEVICEOBJECTINSTANCE pdidoi, LPVOID pvRef)
 {
 	EnumControlsState* pEnum = (EnumControlsState*)pvRef;
@@ -531,10 +602,11 @@ static void ChangeControl(HWND hDlg, InputDialogState* pState)
 	const INT_PTR result = DialogBoxParam(GetModuleHandle(NULL), MAKEINTRESOURCE(IDD_INPUTCAPTURE), hDlg,
 		CaptureDialogProc, (LPARAM)&capture);
 	const BOOL bCaptured = result == IDOK && capture.bCaptured;
+	const BOOL bKeyboard = capture.bKeyboard;
 	const DWORD dwType = capture.dwCaptured;
 	FreeCapture(&capture);
 
-	if (bCaptured)
+	if (bCaptured && (!bKeyboard || ConfirmAccelerator(hDlg, pdidDevice, dwType, pAction->lptszActionName)))
 		SaveMapping(hDlg, pState, (DWORD)iAction, &dwType);
 }
 
