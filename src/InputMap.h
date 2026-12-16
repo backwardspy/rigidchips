@@ -9,6 +9,10 @@
 #include <tchar.h>
 #include <dinput.h>
 
+// Return TRUE if a control can give the input for an action.
+// dwSemantic is the semantic of the action. dwType is the type of the control.
+BOOL InputMap_ControlFitsAction(DWORD dwSemantic, DWORD dwType);
+
 // Get the settings file section for a device.
 // dwOrdinal is the number of the device among the devices of the same product.
 // The first device is number 1.

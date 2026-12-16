@@ -209,6 +209,31 @@ HRESULT CInputDeviceManager::BuildAndSetActionMap(DWORD dwIndex)
 
 	// SetActionMap can return DI_SETTINGSNOTSAVED because it cannot save the user mappings.
 	// This value is not an error. The device uses the user mappings.
+	hr = pdidDevice->SetActionMap(&m_diaf, m_strUserName, 0);
+	if (SUCCEEDED(hr) || !m_MapCallback)
+		return hr;
+
+	// If one user mapping is not correct, SetActionMap refuses all the mappings.
+	// Then the device gives no input. To prevent this, use the default mappings for this device.
+	OutputDebugString(TEXT("DIUtil: SetActionMap refused the user mappings, the device uses the default mappings\n"));
+	DIDEVICEINSTANCE didi;
+	ZeroMemory(&didi, sizeof(didi));
+	didi.dwSize = sizeof(didi);
+	if (FAILED(pdidDevice->GetDeviceInfo(&didi)))
+		return hr;
+	for (DWORD i = 0; i < m_diaf.dwNumActions; i++)
+	{
+		DIACTION* pAction = &m_diaf.rgoAction[i];
+		if (pAction->dwHow == DIAH_USERCONFIG && IsEqualGUID(pAction->guidInstance, didi.guidInstance))
+		{
+			pAction->guidInstance = GUID_NULL;
+			pAction->dwObjID = 0;
+			pAction->dwHow = DIAH_UNMAPPED;
+		}
+	}
+	hr = pdidDevice->BuildActionMap(&m_diaf, m_strUserName, 0);
+	if (FAILED(hr))
+		return hr;
 	return pdidDevice->SetActionMap(&m_diaf, m_strUserName, 0);
 }
 

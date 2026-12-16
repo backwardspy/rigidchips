@@ -25,10 +25,11 @@
 #define SEMANTIC_TYPE_BUTTON 0x00000400
 #define SEMANTIC_TYPE_POV    0x00000600
 
-static BOOL ControlFitsAction(DWORD dwSemantic, DWORD dwType)
+BOOL InputMap_ControlFitsAction(DWORD dwSemantic, DWORD dwType)
 {
 	switch (dwSemantic & SEMANTIC_TYPE_MASK) {
-	case SEMANTIC_TYPE_AXIS: return (dwType & DIDFT_AXIS) != 0;
+	// SetActionMap refuses a relative axis, for example a mouse axis, for the axis actions of a genre.
+	case SEMANTIC_TYPE_AXIS: return (dwType & DIDFT_ABSAXIS) != 0;
 	case SEMANTIC_TYPE_BUTTON: return (dwType & DIDFT_BUTTON) != 0;
 	case SEMANTIC_TYPE_POV: return (dwType & DIDFT_POV) != 0;
 	default: return FALSE;
@@ -99,7 +100,7 @@ void CALLBACK InputMap_Apply(LPDIRECTINPUTDEVICE8 pdidDevice, DWORD dwOrdinal, D
 		ZeroMemory(&didoi, sizeof(didoi));
 		didoi.dwSize = sizeof(didoi);
 		if (*end || FAILED(pdidDevice->GetObjectInfo(&didoi, dwObjID, DIPH_BYID)) ||
-			!ControlFitsAction(pAction->dwSemantic, didoi.dwType)) {
+			!InputMap_ControlFitsAction(pAction->dwSemantic, didoi.dwType)) {
 			TCHAR msg[256];
 			_sntprintf_s(msg, 256, _TRUNCATE, TEXT("InputMap: [%s] %s=%s is not a correct control, the game ignores it\n"),
 				strSection, pAction->lptszActionName, strValue);

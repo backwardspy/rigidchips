@@ -49,6 +49,7 @@ public:
 	HRESULT AddDevice(const DIDEVICEINSTANCE* pdidi, LPDIRECTINPUTDEVICE8 pdidDevice);
 	HRESULT GetDevices(DeviceInfo** ppDeviceInfo, DWORD* pdwNumDevices);
 	const DIACTIONFORMAT& GetActionFormat() const { return m_diaf; }
+	LPDIRECTINPUT8 GetDirectInput() const { return m_pDI; }
 	HRESULT BuildActionMap(DWORD dwIndex, DIACTIONFORMAT* pdiaf);
 	DWORD GetProductOrdinal(DWORD dwIndex);
 	HRESULT ConfigureDevices(HWND hWnd, IUnknown* pSurface, VOID* pCallback, DWORD dwFlags, LPVOID pvCBParam);

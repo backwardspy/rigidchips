@@ -228,6 +228,14 @@ PUSHBUTTON      "&Reset to Defaults", IDC_INPUTMAP_RESET, 115, 232, 70, 14, WS_D
 DEFPUSHBUTTON   "Close", IDOK, 203, 232, 50, 14
 END
 
+IDD_INPUTCAPTURE DIALOG 0, 0, 200, 52
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION
+CAPTION "Change Control"
+FONT 8, "MS Shell Dlg"
+BEGIN
+LTEXT           "", IDC_INPUTCAPTURE_TEXT, 7, 7, 186, 38
+END
+
 
 /////////////////////////////////////////////////////////////////////////////
 //

@@ -13,6 +13,7 @@
 #define IDR_NET_ACCEL                   200
 #define IDB_BITMAP1                     202
 #define IDD_INPUTMAP                    203
+#define IDD_INPUTCAPTURE                204
 #define IDC_DEVICE_COMBO                1000
 #define IDC_ATTACKEDIT                  1000
 #define IDC_ATTACKTEXT                  1000
@@ -181,15 +182,16 @@
 #define IDC_INPUTMAP_CHANGE             1103
 #define IDC_INPUTMAP_CLEAR              1104
 #define IDC_INPUTMAP_RESET              1105
+#define IDC_INPUTCAPTURE_TEXT           1106
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
-#define _APS_NEXT_RESOURCE_VALUE        204
+#define _APS_NEXT_RESOURCE_VALUE        205
 #define _APS_NEXT_COMMAND_VALUE         40184
-#define _APS_NEXT_CONTROL_VALUE         1106
+#define _APS_NEXT_CONTROL_VALUE         1107
 #define _APS_NEXT_SYMED_VALUE           102
 #endif
 #endif
