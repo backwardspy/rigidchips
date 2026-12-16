@@ -648,7 +648,8 @@ double rnd(double a)
 
 double getDt()
 {
-	return (double)g_World->Dt;
+	// Scripts expect the time step of the default number of substeps.
+	return (double)(g_World->Dt * g_World->SubStepRatio());
 }
 double getWidth()
 {

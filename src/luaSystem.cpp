@@ -743,6 +743,8 @@ int luaGetSystemKeyUp(lua_State *L)
 	lua_pushnumber(L, s);
 	return 1;
 }
+// Scripts call these functions one time in each tick.
+// SubStepRatio() keeps the impulse the same for all numbers of substeps.
 int luaApplyTorqueObj(lua_State *L)
 {
 	int n = (int)lua_tonumber(L, 1);
@@ -751,7 +753,7 @@ int luaApplyTorqueObj(lua_State *L)
 	float z = (float)lua_tonumber(L, 4);
 	if (n < 0 || n >= GOBJMAX) return 0;
 	if (g_World->Object[n]) {
-		g_World->Object[n]->ApplyTorque(GVector(x, y, z));
+		g_World->Object[n]->ApplyTorque(GVector(x, y, z)*g_World->SubStepRatio());
 	}
 	return 0;
 }
@@ -763,7 +765,7 @@ int luaApplyForceObj(lua_State *L)
 	float z = (float)lua_tonumber(L, 4);
 	if (n < 0 || n >= GOBJMAX) return 0;
 	if (g_World->Object[n]) {
-		g_World->Object[n]->ApplyForce(GVector(x, y, z), g_World->Object[n]->X);
+		g_World->Object[n]->ApplyForce(GVector(x, y, z)*g_World->SubStepRatio(), g_World->Object[n]->X);
 	}
 	return 0;
 }
@@ -775,7 +777,7 @@ int luaApplyTorque(lua_State *L)
 	float z = (float)lua_tonumber(L, 4);
 	if (n < 0 || n >= g_World->ChipCount) return 0;
 	if (g_World->Rigid[n]) {
-		g_World->Rigid[n]->ApplyTorque(GVector(x, y, z));
+		g_World->Rigid[n]->ApplyTorque(GVector(x, y, z)*g_World->SubStepRatio());
 	}
 	return 0;
 }
@@ -787,7 +789,7 @@ int luaApplyForce(lua_State *L)
 	float z = (float)lua_tonumber(L, 4);
 	if (n < 0 || n >= g_World->ChipCount) return 0;
 	if (g_World->Rigid[n]) {
-		g_World->Rigid[n]->ApplyForce(GVector(x, y, z), g_World->Rigid[n]->X);
+		g_World->Rigid[n]->ApplyForce(GVector(x, y, z)*g_World->SubStepRatio(), g_World->Rigid[n]->X);
 	}
 	return 0;
 }

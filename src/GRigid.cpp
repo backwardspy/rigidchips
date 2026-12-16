@@ -1124,8 +1124,10 @@ void GRigid::Calc()
 	W = L*I_;
 	//リミッタ
 
-	if (W.abs()*Dt > M_PI / 2) { //タイヤにすれば169.0fの接地速度
-		W = W / (W.abs()*Dt)*(GFloat)M_PI / 2.0f;
+	// Keep the same spin limit for all numbers of substeps.
+	GFloat limitDt = Dt * g_World->SubStepRatio();
+	if (W.abs()*limitDt > M_PI / 2) { //タイヤにすれば169.0fの接地速度
+		W = W / (W.abs()*limitDt)*(GFloat)M_PI / 2.0f;
 		L = W*I;
 	}
 
@@ -1688,7 +1690,7 @@ void GWorld::CheckLink(GRigid* rigidA)
 						return;
 					}
 					if (l->SpringK >= 1.0f) {
-						rigidB->R = rigidB->R.rotate(n, -a*d*kk*10.0f / GDTSTEP);
+						rigidB->R = rigidB->R.rotate(n, -a*d*kk*10.0f / SubStep);
 					}
 				}
 				v = (rigidA->X + l->OffsetA*rigidA->R - l->OffsetB*rigidB->R - rigidB->X);
@@ -1702,7 +1704,7 @@ void GWorld::CheckLink(GRigid* rigidA)
 				}
 				l->PreDestroyRatio = fv;
 				if (l->SpringK >= 1.0f) {
-					rigidB->X += v*d*kk*10.0f / (GFloat)GDTSTEP;
+					rigidB->X += v*d*kk*10.0f / (GFloat)SubStep;
 					rigidB->RSet();
 				}
 				if (rigidB->MeshNo != MESH_WHEEL  && rigidB->MeshNo != MESH_RLW) CheckLink(rigidB);
@@ -1875,9 +1877,9 @@ GFloat  GWorld::CalcShaft(GRigid* rigidA, GVector &offsetA, GRigid* rigidB, GVec
 GFloat GWorld::CalcHinge(GRigid* rigidA, GVector &offsetA, GRigid* rigidB, GVector &offsetB, GVector &axis, GFloat angle = 0, GFloat k = 1, GFloat damper = 0)
 {
 
-	float h = 10.0f / (GFloat)GLOOP*(GFloat)30.0f / (GFloat)GetLimitFPS()*10.0f / (GFloat)GDTSTEP;
-	k = k*h*0.6f / (GFloat)CHIPSIZE;if (k > 1.0f*10.0f / (GFloat)GDTSTEP) k = 1.0f*10.0f / (GFloat)GDTSTEP;else if (k < 0) k = 0.0f;
-	damper = damper*h;if (damper > 0.5*10.0f / (GFloat)GDTSTEP) damper = 0.5f*10.0f / (GFloat)GDTSTEP;else if (damper < 0) damper = 0.0f;
+	float h = 10.0f / (GFloat)GLOOP*(GFloat)30.0f / (GFloat)GetLimitFPS()*10.0f / (GFloat)SubStep;
+	k = k*h*0.6f / (GFloat)CHIPSIZE;if (k > 1.0f*10.0f / (GFloat)SubStep) k = 1.0f*10.0f / (GFloat)SubStep;else if (k < 0) k = 0.0f;
+	damper = damper*h;if (damper > 0.5*10.0f / (GFloat)SubStep) damper = 0.5f*10.0f / (GFloat)SubStep;else if (damper < 0) damper = 0.0f;
 	angle = angle*(GFloat)M_PI / 180.0f + (GFloat)M_PI;
 	//	rigidA->N2.x=angle;
 	GVector ax = axis*rigidA->R;

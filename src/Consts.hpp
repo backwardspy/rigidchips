@@ -48,6 +48,8 @@ const int GPARTMAX = 10000;
 const double M_PI = 3.14159265358979323846;
 
 //dt?
+// This is the default number of physics substeps in each game tick.
+// The tuning values in the original code use this number.
 const int GDTSTEP = 10;
 //位置演算辺りのループ数？
 const int GLOOP = 10;

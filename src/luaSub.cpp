@@ -784,7 +784,8 @@ int luaRnd(lua_State *L)
 
 int luaGetDt(lua_State *L)
 {
-	lua_pushnumber(L, (double)g_World->Dt);
+	// Scripts expect the time step of the default number of substeps.
+	lua_pushnumber(L, (double)(g_World->Dt * g_World->SubStepRatio()));
 	return 1;
 }
 int luaGetWidth(lua_State *L)

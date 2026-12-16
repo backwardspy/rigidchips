@@ -321,6 +321,8 @@ public:
 	void InitRndTable();
 	void SetStepTime(float stepTime);
 	void SetSubStep(int substep);
+	// Return SubStep / GDTSTEP. The value is 1 at the default number of substeps.
+	GFloat SubStepRatio() const { return (GFloat)SubStep / (GFloat)GDTSTEP; }
 	void DeleteRigids();
 	void DeleteObjects();
 	void DeleteLand();

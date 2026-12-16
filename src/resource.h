@@ -165,6 +165,9 @@
 #define IDM_CHAT_SEND                   40160
 #define IDM_LIMIT30                     40164
 #define IDM_LIMIT15                     40165
+#define IDM_SUBSTEP10                   40185
+#define IDM_SUBSTEP20                   40186
+#define IDM_SUBSTEP40                   40187
 #define ID_SETTING_                     40174
 #define IDM_ENERGY                      40176
 #define IDM_WEBHELP                     40181
@@ -191,7 +194,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        205
-#define _APS_NEXT_COMMAND_VALUE         40185
+#define _APS_NEXT_COMMAND_VALUE         40188
 #define _APS_NEXT_CONTROL_VALUE         1107
 #define _APS_NEXT_SYMED_VALUE           102
 #endif

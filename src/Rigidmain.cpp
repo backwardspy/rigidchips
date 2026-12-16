@@ -132,6 +132,14 @@ static int s_NumFace;
 static double s_FPS;
 //現在の制限FPS
 static int s_LimitFPS = 30;
+// The number of physics substeps in each game tick.
+static int s_PhysicsSubSteps = GDTSTEP;
+static void CheckSubStepMenu(HMENU hMenu)
+{
+	CheckMenuItem(hMenu, IDM_SUBSTEP10, s_PhysicsSubSteps == 10 ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hMenu, IDM_SUBSTEP20, s_PhysicsSubSteps == 20 ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hMenu, IDM_SUBSTEP40, s_PhysicsSubSteps == 40 ? MF_CHECKED : MF_UNCHECKED);
+}
 
 static GFloat s_TotalPower;
 
@@ -3278,6 +3286,7 @@ HRESULT CMyD3DApplication::OneTimeSceneInit()
 		CheckMenuItem(hMenu, IDM_LIMIT30, MF_UNCHECKED);
 		CheckMenuItem(hMenu, IDM_LIMIT15, MF_UNCHECKED);
 	}
+	CheckSubStepMenu(hMenu);
 
 	// Initialize DirectInput
 	InitInput(m_hWnd);
@@ -3312,7 +3321,7 @@ HRESULT CMyD3DApplication::OneTimeSceneInit()
 	lightColor = GVector(1.00f, 1.00f, 1.00f);
 	FogColor = GVector(200.0f, 230.0f, 255.0f);
 
-	g_World = new GWorld(1 / (float)s_LimitFPS, GDTSTEP);	//ステップ・サブステップ
+	g_World = new GWorld(1 / (float)s_LimitFPS, s_PhysicsSubSteps);	//ステップ・サブステップ
 	g_GroundParticle = new GParticle(1200);
 	g_WaterLineParticle = new GParticle(300);
 	g_JetParticle = new GParticle(2000);
@@ -3512,6 +3521,9 @@ VOID CMyD3DApplication::ReadSettings()
 	ReadIntSetting(hkey, TEXT("ShowGhost"), &ShowGhost);
 	ReadIntSetting(hkey, TEXT("LimidFPS"), &m_dLimidFPS);
 	ReadIntSetting(hkey, TEXT("FastShadow"), &FastShadow);
+	DWORD subSteps = (DWORD)s_PhysicsSubSteps;
+	ReadIntSetting(hkey, TEXT("PhysicsSubSteps"), &subSteps);
+	s_PhysicsSubSteps = (subSteps >= 1 && subSteps <= 100) ? (int)subSteps : GDTSTEP;
 	if (m_dLimidFPS == (1000 / 15)) s_LimitFPS = 15;
 	else  s_LimitFPS = 30;
 
@@ -3569,6 +3581,7 @@ VOID CMyD3DApplication::WriteSettings()
 	WriteIntSetting(TEXT("ShowGhost"), ShowGhost);
 	WriteIntSetting(TEXT("LimidFPS"), m_dLimidFPS);
 	WriteIntSetting(TEXT("FastShadow"), FastShadow);
+	WriteIntSetting(TEXT("PhysicsSubSteps"), (DWORD)s_PhysicsSubSteps);
 	WriteIntSetting(TEXT("TextureAlpha"), TextureAlpha);
 	WriteIntSetting(TEXT("BackFaces"), BackFaces);
 	WriteIntSetting(TEXT("ShowDustFlag"), ShowDustFlag);
@@ -6052,7 +6065,9 @@ HRESULT CMyD3DApplication::_apply_vals()
 				if (fabs(g_Chip[i]->PowerSave) < 1.0) g_Chip[i]->PowerSave = 0;
 			}
 			if (g_Chip[i]->Top != NULL) {
-				float s = (float)GDTSTEP / 6.0f;
+				// The code below applies forces one time in each tick, but ApplyForce uses the substep time.
+				// Thus s cancels the number of substeps.
+				float s = (float)g_World->SubStep / 6.0f;
 				//ホイールのトルク
 				if (TorqueFlag && (g_Chip[i]->MeshNo == MESH_WHEEL || g_Chip[i]->MeshNo == MESH_RLW) && g_Chip[i]->Power != 0) {
 					if (!EfficientFlag) {
@@ -6095,13 +6110,13 @@ HRESULT CMyD3DApplication::_apply_vals()
 					D3DXVECTOR3 v1, v2;
 					float as = ARMSPEED;
 					if (g_Chip[i]->X.y < WATER_LINE) as = as / 10;
-					GVector dir2 = (d*as*30.0f / (GFloat)s_LimitFPS + g_Chip[i]->V*g_Chip[i]->World->Dt*(GFloat)GDTSTEP).normalize2();
+					GVector dir2 = (d*as*30.0f / (GFloat)s_LimitFPS + g_Chip[i]->V*g_Chip[i]->World->Dt*(GFloat)g_World->SubStep).normalize2();
 					v1.x = g_Chip[i]->X.x; v1.y = g_Chip[i]->X.y; v1.z = g_Chip[i]->X.z;
 					v2.x = dir2.x; v2.y = dir2.y; v2.z = dir2.z;
 					D3DXIntersect(g_pLandMesh->GetSysMemMesh(), &v1, &v2, &hit, NULL, NULL, NULL, &dist, NULL, NULL);
 					if (!hit) dist = 100000.0f;
 					GVector p = g_Chip[i]->X + dir2*dist;
-					GBulletVertex *bul = g_Bullet->Add(g_Chip[i], g_Chip[i]->X, d*as*30.0f / (GFloat)s_LimitFPS + g_Chip[i]->V*g_Chip[i]->World->Dt*(GFloat)GDTSTEP, g_Chip[i]->ArmEnergy, (GFloat)f*0.3f, dist, p, -1);
+					GBulletVertex *bul = g_Bullet->Add(g_Chip[i], g_Chip[i]->X, d*as*30.0f / (GFloat)s_LimitFPS + g_Chip[i]->V*g_Chip[i]->World->Dt*(GFloat)g_World->SubStep, g_Chip[i]->ArmEnergy, (GFloat)f*0.3f, dist, p, -1);
 					if (g_Chip[i]->X.y < WATER_LINE) bul->Life = 150.0f;
 
 					pVB->Unlock();
@@ -7009,7 +7024,7 @@ HRESULT CMyD3DApplication::Render()
 				if (ht >= 1) {
 					for (int j = 0;j < ht;j++) {
 						na = -(g_Chip[i]->Hit[j].Pos - g_Chip[i]->X).cross(g_Chip[i]->Hit[j].Normal).cross(g_Chip[i]->Hit[j].Normal);
-						if (j == 0) Line(g_Chip[i]->Hit[j].Pos, g_Chip[i]->Hit[j].Pos + g_Chip[i]->Hit[j].FricV / (GFloat)GDTSTEP*0.08f, 0xffff0000);
+						if (j == 0) Line(g_Chip[i]->Hit[j].Pos, g_Chip[i]->Hit[j].Pos + g_Chip[i]->Hit[j].FricV / (GFloat)g_World->SubStep*0.08f, 0xffff0000);
 						else Line(g_Chip[i]->Hit[j].Pos, g_Chip[i]->Hit[j].Pos + g_Chip[i]->Hit[j].FricV*0.08f, 0xffff0000);
 						v = (GFloat)g_Chip[i]->Hit[j].J.abs() + 1.0f;
 						v = (GFloat)log(v)*0.5f;
@@ -8938,6 +8953,17 @@ LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 			}
 			break;
 		}
+		case IDM_SUBSTEP10:
+		case IDM_SUBSTEP20:
+		case IDM_SUBSTEP40:
+		{
+			if (LOWORD(wParam) == IDM_SUBSTEP40) s_PhysicsSubSteps = 40;
+			else if (LOWORD(wParam) == IDM_SUBSTEP20) s_PhysicsSubSteps = 20;
+			else s_PhysicsSubSteps = 10;
+			if (g_World) g_World->SetSubStep(s_PhysicsSubSteps);
+			CheckSubStepMenu(GetMenu(hWnd));
+			break;
+		}
 
 		case IDM_RESETSETTING:
 		{
@@ -8973,6 +8999,9 @@ LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 			m_dLimidFPS = (1000 / s_LimitFPS);
 			CheckMenuItem(hMenu, IDM_LIMIT15, MF_UNCHECKED);
 			CheckMenuItem(hMenu, IDM_LIMIT30, MF_CHECKED);
+			s_PhysicsSubSteps = GDTSTEP;
+			if (g_World) g_World->SetSubStep(s_PhysicsSubSteps);
+			CheckSubStepMenu(hMenu);
 			FastShadow = 1;
 			ShowGhost = 0;
 			CheckMenuItem(hMenu, IDM_SETTING_SHOWGHOST, MF_UNCHECKED);

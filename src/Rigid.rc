@@ -270,6 +270,12 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "&Limit 15 FPS\tF6",           IDM_LIMIT15
         MENUITEM "&Limit 30 FPS\tF7",           IDM_LIMIT30, CHECKED
+        POPUP "Physics Su&bsteps (Experimental)"
+        BEGIN
+            MENUITEM "10 (Default)",                IDM_SUBSTEP10, CHECKED
+            MENUITEM "20",                          IDM_SUBSTEP20
+            MENUITEM "40",                          IDM_SUBSTEP40
+        END
         MENUITEM SEPARATOR
         MENUITEM "&Texture Alpha\tCtrl+F6",     IDM_SETTING_TEXTUREALPHA, CHECKED
         MENUITEM "Show Backfaces\tCtrl+F7",     IDM_SETTING_SHOWBACKFACE
