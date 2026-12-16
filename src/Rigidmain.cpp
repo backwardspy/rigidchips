@@ -5137,13 +5137,20 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 
 		// Configure the devices (with edit capability)
 		InvalidateRect(g_hWnd, NULL, NULL);
+		HRESULT hrConfigure;
 		if (m_bWindowed)
-			m_pInputDeviceManager->ConfigureDevices(m_hWnd, NULL, NULL, DICD_EDIT, NULL);
+			hrConfigure = m_pInputDeviceManager->ConfigureDevices(m_hWnd, NULL, NULL, DICD_EDIT, NULL);
 		else
-			m_pInputDeviceManager->ConfigureDevices(m_hWnd,
+			hrConfigure = m_pInputDeviceManager->ConfigureDevices(m_hWnd,
 			m_pDIConfigSurface,
 			(VOID*)StaticConfigureInputDevicesCB,
 			DICD_EDIT, (LPVOID) this);
+
+		// in fullscreen mode, the game can hide a message box.
+		// so we show the message only in windowed mode.
+		if (FAILED(hrConfigure) && m_bWindowed)
+			MessageBox(m_hWnd, "Configure Input is not available on this version of Windows.",
+				"RigidChips", MB_OK | MB_ICONINFORMATION);
 
 		Pause(FALSE);
 	}

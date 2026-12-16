@@ -290,7 +290,14 @@ HRESULT CInputDeviceManager::ConfigureDevices(HWND hWnd, IUnknown* pSurface,
 	hr = m_pDI->ConfigureDevices((LPDICONFIGUREDEVICESCALLBACK)ConfigureDevicesCB,
 		&dicdp, dwFlags, pvCBParam);
 	if (FAILED(hr))
+	{
+		// this call always fails on windows vista and later, because microsoft
+		// removed the dialog.
+		// the caller deletes the device states before this call.
+		// so we enumerate the devices again, and this makes new device states.
+		SetActionFormat(m_diaf, TRUE);
 		return hr;
+	}
 
 	if (dwFlags & DICD_EDIT)
 	{
