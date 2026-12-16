@@ -5203,7 +5203,7 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 		{
 			this->Pause(TRUE);
 			InvalidateRect(g_hWnd, NULL, NULL);
-			InputDialog_Show(m_hWnd);
+			InputDialog_Show(m_hWnd, m_pInputDeviceManager);
 			Pause(FALSE);
 		}
 	}

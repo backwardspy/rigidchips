@@ -49,6 +49,8 @@ public:
 	// Device control
 	HRESULT AddDevice(const DIDEVICEINSTANCE* pdidi, LPDIRECTINPUTDEVICE8 pdidDevice);
 	HRESULT GetDevices(DeviceInfo** ppDeviceInfo, DWORD* pdwNumDevices);
+	const DIACTIONFORMAT& GetActionFormat() const { return m_diaf; }
+	HRESULT BuildActionMap(DWORD dwIndex, DIACTIONFORMAT* pdiaf);
 	HRESULT ConfigureDevices(HWND hWnd, IUnknown* pSurface, VOID* pCallback, DWORD dwFlags, LPVOID pvCBParam);
 	VOID UnacquireDevices();
 	VOID SetFocus(HWND hWnd);

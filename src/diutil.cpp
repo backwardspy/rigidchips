@@ -168,23 +168,44 @@ DWORD CInputDeviceManager::GetProductOrdinal(DWORD dwIndex)
 
 
 //-----------------------------------------------------------------------------
-// Name: BuildAndSetActionMap()
+// Name: BuildActionMap()
 // Desc: Build the default action map for a device.
 //       Let the app change the action map.
-//       Then set the action map on the device.
+//       This function does not set the action map on the device.
 //-----------------------------------------------------------------------------
-HRESULT CInputDeviceManager::BuildAndSetActionMap(DWORD dwIndex)
+HRESULT CInputDeviceManager::BuildActionMap(DWORD dwIndex, DIACTIONFORMAT* pdiaf)
 {
+	if (dwIndex >= m_dwNumDevices)
+		return E_INVALIDARG;
+
 	LPDIRECTINPUTDEVICE8 pdidDevice = m_pDevices[dwIndex].pdidDevice;
 
-	HRESULT hr = pdidDevice->BuildActionMap(&m_diaf, m_strUserName, 0);
+	HRESULT hr = pdidDevice->BuildActionMap(pdiaf, m_strUserName, 0);
 	if (FAILED(hr))
 		return hr;
 
 	// The app puts the user mappings into the action map here.
 	// DirectInput cannot save the user mappings on Windows Vista and later versions.
 	if (m_MapCallback)
-		m_MapCallback(pdidDevice, GetProductOrdinal(dwIndex), &m_diaf, m_MapCallbackParam);
+		m_MapCallback(pdidDevice, GetProductOrdinal(dwIndex), pdiaf, m_MapCallbackParam);
+
+	return hr;
+}
+
+
+
+
+//-----------------------------------------------------------------------------
+// Name: BuildAndSetActionMap()
+// Desc: Build the action map for a device. Then set the action map on the device.
+//-----------------------------------------------------------------------------
+HRESULT CInputDeviceManager::BuildAndSetActionMap(DWORD dwIndex)
+{
+	LPDIRECTINPUTDEVICE8 pdidDevice = m_pDevices[dwIndex].pdidDevice;
+
+	HRESULT hr = BuildActionMap(dwIndex, &m_diaf);
+	if (FAILED(hr))
+		return hr;
 
 	// SetActionMap can return DI_SETTINGSNOTSAVED because it cannot save the user mappings.
 	// This value is not an error. The device uses the user mappings.
