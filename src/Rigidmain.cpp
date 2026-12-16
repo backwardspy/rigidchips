@@ -8650,6 +8650,9 @@ void CMyD3DApplication::SetRegulationMenu() {
 #define UMSG_RCUPDATE_CHAR  1
 #define UMSG_RCUPDATE_END   2
 
+// true while the user moves or resizes the window.
+static bool s_bSizeMoving = false;
+
 LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 	LPARAM lParam)
 {
@@ -8698,8 +8701,23 @@ LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 			//			stream.code=-1;//CLEAR
 			//			if(g_DPlay)	g_DPlay->SendAll((BYTE*)&stream,sizeof(short));
 			//			CD3DApplication::MsgProc( hWnd, msg, wParam, lParam );
-			return S_OK;
 		//}
+		// we do not send WM_SIZE to CD3DApplication, because it pauses the game
+		// when the user minimises the window.
+		// we must resize the back buffer when the user maximises, restores or
+		// snaps the window.
+		// CD3DApplication resizes the back buffer after a drag-resize, on
+		// WM_EXITSIZEMOVE. so we do not resize during a drag.
+		if (m_bWindowed && !s_bSizeMoving && (wParam == SIZE_MAXIMIZED || wParam == SIZE_RESTORED)) {
+			m_dwWindowStyle = GetWindowLong(hWnd, GWL_STYLE);
+			HandlePossibleSizeChange();
+		}
+		return S_OK;
+	case WM_ENTERSIZEMOVE:
+		s_bSizeMoving = true;
+		break;
+	case WM_EXITSIZEMOVE:
+		s_bSizeMoving = false;
 		break;
 	case WM_SETFOCUS:
 		//    m_hWndFocused = GetFocus( )->GetSafeHwnd( );
