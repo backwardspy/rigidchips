@@ -268,8 +268,15 @@ BEGIN
         MENUITEM "Show C&owl\tCtrl+F4",         IDM_SETTING_SHOWCOWL, CHECKED
         MENUITEM "Show Ghost\tCtrl+F5",         IDM_SETTING_SHOWGHOST
         MENUITEM SEPARATOR
-        MENUITEM "&Limit 15 FPS\tF6",           IDM_LIMIT15
-        MENUITEM "&Limit 30 FPS\tF7",           IDM_LIMIT30, CHECKED
+        POPUP "&Frame Rate"
+        BEGIN
+            MENUITEM "15 FPS\tF6",                  IDM_LIMIT15
+            MENUITEM "30 FPS\tF7",                  IDM_LIMIT30, CHECKED
+            MENUITEM "60 FPS",                      IDM_FPS60
+            MENUITEM "120 FPS",                     IDM_FPS120
+            MENUITEM "144 FPS",                     IDM_FPS144
+            MENUITEM "Unlimited",                   IDM_FPSUNLIMITED
+        END
         POPUP "Physics Su&bsteps (Experimental)"
         BEGIN
             MENUITEM "10 (Default)",                IDM_SUBSTEP10, CHECKED

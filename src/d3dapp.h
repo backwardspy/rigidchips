@@ -67,6 +67,7 @@ protected:
 	FLOAT             m_fTickAlpha;        // Where that frame is between the two ticks (0 to 1)
 	bool              m_bTickClockRunning;
 	double            m_fNextTickTime;     // Time of the next tick, in seconds
+	double            m_fNextFrameTime;    // Time of the next frame when there is a frame cap
 	BOOL              m_bFocus;
 	BOOL              m_bReady;
 	BOOL              m_bHasFocus;
@@ -132,6 +133,7 @@ protected:
 	virtual HRESULT FrameMove() { return S_OK; }
 	virtual HRESULT Render() { return S_OK; }
 	virtual int     GetTickRate() { return 30; }
+	virtual int     GetFrameCap() { return 0; }
 	virtual FLOAT   GetPhysicsRate() { return 0.0f; }
 	virtual HRESULT InvalidateDeviceObjects() { return S_OK; }
 	virtual HRESULT DeleteDeviceObjects() { return S_OK; }

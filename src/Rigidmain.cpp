@@ -140,6 +140,18 @@ static void CheckSubStepMenu(HMENU hMenu)
 	CheckMenuItem(hMenu, IDM_SUBSTEP20, s_PhysicsSubSteps == 20 ? MF_CHECKED : MF_UNCHECKED);
 	CheckMenuItem(hMenu, IDM_SUBSTEP40, s_PhysicsSubSteps == 40 ? MF_CHECKED : MF_UNCHECKED);
 }
+// The frame cap when the frame limiter is off. A value of 0 sets no frame cap.
+static int s_FrameCap = 0;
+static void CheckFrameRateMenu(HMENU hMenu, DWORD limit)
+{
+	bool unlimited = (limit == 0);
+	CheckMenuItem(hMenu, IDM_LIMIT15, limit == 1000 / 15 ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hMenu, IDM_LIMIT30, limit == 1000 / 30 ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hMenu, IDM_FPS60, unlimited && s_FrameCap == 60 ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hMenu, IDM_FPS120, unlimited && s_FrameCap == 120 ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hMenu, IDM_FPS144, unlimited && s_FrameCap == 144 ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hMenu, IDM_FPSUNLIMITED, unlimited && s_FrameCap == 0 ? MF_CHECKED : MF_UNCHECKED);
+}
 
 static GFloat s_TotalPower;
 
@@ -3311,18 +3323,7 @@ HRESULT CMyD3DApplication::OneTimeSceneInit()
 	else CheckMenuItem(hMenu, IDM_SETTING_TEXTUREALPHA, MF_UNCHECKED);
 	if (BackFaces) CheckMenuItem(hMenu, IDM_SETTING_SHOWBACKFACE, MF_CHECKED);
 	else CheckMenuItem(hMenu, IDM_SETTING_SHOWBACKFACE, MF_UNCHECKED);
-	if (m_dLimidFPS == (1000 / 15)) {
-		CheckMenuItem(hMenu, IDM_LIMIT15, MF_CHECKED);
-		CheckMenuItem(hMenu, IDM_LIMIT30, MF_UNCHECKED);
-	}
-	else if (m_dLimidFPS == (1000 / 30)) {
-		CheckMenuItem(hMenu, IDM_LIMIT30, MF_CHECKED);
-		CheckMenuItem(hMenu, IDM_LIMIT15, MF_UNCHECKED);
-	}
-	else {
-		CheckMenuItem(hMenu, IDM_LIMIT30, MF_UNCHECKED);
-		CheckMenuItem(hMenu, IDM_LIMIT15, MF_UNCHECKED);
-	}
+	CheckFrameRateMenu(hMenu, m_dLimidFPS);
 	CheckSubStepMenu(hMenu);
 
 	// Initialize DirectInput
@@ -3557,6 +3558,9 @@ VOID CMyD3DApplication::ReadSettings()
 	ReadIntSetting(hkey, TEXT("ShowCowl"), &ShowCowl);
 	ReadIntSetting(hkey, TEXT("ShowGhost"), &ShowGhost);
 	ReadIntSetting(hkey, TEXT("LimidFPS"), &m_dLimidFPS);
+	DWORD frameCap = 0;
+	ReadIntSetting(hkey, TEXT("FrameCap"), &frameCap);
+	s_FrameCap = (frameCap <= 1000) ? (int)frameCap : 0;
 	ReadIntSetting(hkey, TEXT("FastShadow"), &FastShadow);
 	DWORD subSteps = (DWORD)s_PhysicsSubSteps;
 	ReadIntSetting(hkey, TEXT("PhysicsSubSteps"), &subSteps);
@@ -3617,6 +3621,7 @@ VOID CMyD3DApplication::WriteSettings()
 	WriteIntSetting(TEXT("ShowCowl"), ShowCowl);
 	WriteIntSetting(TEXT("ShowGhost"), ShowGhost);
 	WriteIntSetting(TEXT("LimidFPS"), m_dLimidFPS);
+	WriteIntSetting(TEXT("FrameCap"), (DWORD)s_FrameCap);
 	WriteIntSetting(TEXT("FastShadow"), FastShadow);
 	WriteIntSetting(TEXT("PhysicsSubSteps"), (DWORD)s_PhysicsSubSteps);
 	WriteIntSetting(TEXT("TextureAlpha"), TextureAlpha);
@@ -4806,18 +4811,12 @@ HRESULT CMyD3DApplication::_check_FPS_setting()
 			if (this->m_netON) {
 				this->m_dLimidFPS = this->m_saves_LimitFPS;
 				if (m_dLimidFPS == (1000 / 15)) {
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT15, MF_CHECKED);
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT30, MF_UNCHECKED);
 					s_LimitFPS = 15;
 				}
 				else if (m_dLimidFPS == (1000 / 30)) {
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT30, MF_CHECKED);
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT15, MF_UNCHECKED);
 					s_LimitFPS = 30;
 				}
 				else {
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT30, MF_UNCHECKED);
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT15, MF_UNCHECKED);
 					s_LimitFPS = 30;
 				}
 			}
@@ -4827,19 +4826,16 @@ HRESULT CMyD3DApplication::_check_FPS_setting()
 			if (this->m_netON == 0 || this->m_dLimidFPS == 0) {
 				this->m_saves_LimitFPS = m_dLimidFPS;
 				if (m_dLimidFPS == (1000 / 15)) {
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT15, MF_CHECKED);
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT30, MF_UNCHECKED);
 					s_LimitFPS = 15;
 				}
 				else {
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT15, MF_UNCHECKED);
-					CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT30, MF_CHECKED);
 					s_LimitFPS = 30;
 					m_dLimidFPS = 1000L / 30;
 				}
 			}
 			this->m_netON = 1;
 		}
+		CheckFrameRateMenu(GetMenu(this->m_hWnd), m_dLimidFPS);
 	}
 	return S_OK;
 }
@@ -4857,18 +4853,12 @@ HRESULT CMyD3DApplication::_update_information(DWORD t)
 				if (this->m_netON) {
 					this->m_dLimidFPS = this->m_saves_LimitFPS;
 					if (m_dLimidFPS == (1000 / 15)) {
-						CheckMenuItem(GetMenu(m_hWnd), IDM_LIMIT15, MF_CHECKED);
-						CheckMenuItem(GetMenu(m_hWnd), IDM_LIMIT30, MF_UNCHECKED);
 						s_LimitFPS = 15;
 					}
 					else if (m_dLimidFPS == (1000 / 30)) {
-						CheckMenuItem(GetMenu(m_hWnd), IDM_LIMIT30, MF_CHECKED);
-						CheckMenuItem(GetMenu(m_hWnd), IDM_LIMIT15, MF_UNCHECKED);
 						s_LimitFPS = 30;
 					}
 					else {
-						CheckMenuItem(GetMenu(m_hWnd), IDM_LIMIT30, MF_UNCHECKED);
-						CheckMenuItem(GetMenu(m_hWnd), IDM_LIMIT15, MF_UNCHECKED);
 						s_LimitFPS = 30;
 					}
 				}
@@ -4881,19 +4871,16 @@ HRESULT CMyD3DApplication::_update_information(DWORD t)
 				if (this->m_netON == 0 || m_dLimidFPS == 0) {
 					this->m_saves_LimitFPS = m_dLimidFPS;
 					if (m_dLimidFPS == (1000 / 15)) {
-						CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT15, MF_CHECKED);
-						CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT30, MF_UNCHECKED);
 						s_LimitFPS = 15;
 					}
 					else {
-						CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT15, MF_UNCHECKED);
-						CheckMenuItem(GetMenu(this->m_hWnd), IDM_LIMIT30, MF_CHECKED);
 						s_LimitFPS = 30;
 						m_dLimidFPS = 1000L / 30;
 					}
 				}
 				this->m_netON = 1;
 			}
+			CheckFrameRateMenu(GetMenu(m_hWnd), m_dLimidFPS);
 			SendDlgItemMessage(NetworkDlg, IDC_STATICMES, WM_SETTEXT, 0, (LPARAM)str);
 			if (g_DPlay->GetLocalPlayerDPNID() != 0) {
 				EnableWindow(GetDlgItem(NetworkDlg, IDC_HOSTRADIO), FALSE);
@@ -6479,6 +6466,19 @@ static void ReplayScriptLines()
 int CMyD3DApplication::GetTickRate()
 {
 	return s_LimitFPS;
+}
+
+int CMyD3DApplication::GetFrameCap()
+{
+	return s_FrameCap;
+}
+
+// Set the tick length for m_dLimidFPS. Show the frame rate in the menu.
+void CMyD3DApplication::ApplyFrameRate()
+{
+	s_LimitFPS = (m_dLimidFPS == 1000 / 15) ? 15 : 30;
+	if (g_World) g_World->SetStepTime(1.0f / s_LimitFPS);
+	CheckFrameRateMenu(GetMenu(m_hWnd), m_dLimidFPS);
 }
 
 // Return the number of physics steps each second. This number is the measured
@@ -9166,38 +9166,31 @@ LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 			break;
 		}
 		case IDM_LIMIT30:
-		{
-			HMENU hMenu = GetMenu(hWnd);
-			s_LimitFPS = 30;
-			m_dLimidFPS = (m_dLimidFPS == (1000 / s_LimitFPS)) ? 0L : (1000 / s_LimitFPS);
-			if (g_World) g_World->SetStepTime(1.0f / s_LimitFPS);
-			if (m_dLimidFPS == (1000 / s_LimitFPS)) {
-				CheckMenuItem(hMenu, IDM_LIMIT30, MF_CHECKED);
-				CheckMenuItem(hMenu, IDM_LIMIT15, MF_UNCHECKED);
-			}
-			else {
-				CheckMenuItem(hMenu, IDM_LIMIT30, MF_UNCHECKED);
-				s_LimitFPS = 30;
-			}
-
-			break;
-		}
 		case IDM_LIMIT15:
 		{
-			HMENU hMenu = GetMenu(hWnd);
-			s_LimitFPS = 15;
-			m_dLimidFPS = (m_dLimidFPS == (1000 / s_LimitFPS)) ? 0L : (1000 / s_LimitFPS);
-			if (g_World) g_World->SetStepTime(1.0f / s_LimitFPS);
-			if (m_dLimidFPS == (1000 / s_LimitFPS)) {
-				CheckMenuItem(hMenu, IDM_LIMIT15, MF_CHECKED);
-				CheckMenuItem(hMenu, IDM_LIMIT30, MF_UNCHECKED);
+			// These keys operate as in the original game. If 30 FPS is on, F7 selects
+			// unlimited. If 15 FPS is on, F6 selects 30 FPS.
+			const DWORD limit15 = 1000 / 15;
+			const DWORD limit30 = 1000 / 30;
+			if (LOWORD(wParam) == IDM_LIMIT30) m_dLimidFPS = (m_dLimidFPS == limit30) ? 0L : limit30;
+			else m_dLimidFPS = (m_dLimidFPS == limit15) ? limit30 : limit15;
+			s_FrameCap = 0;
+			ApplyFrameRate();
+			break;
+		}
+		case IDM_FPS60:
+		case IDM_FPS120:
+		case IDM_FPS144:
+		case IDM_FPSUNLIMITED:
+		{
+			m_dLimidFPS = 0;
+			switch (LOWORD(wParam)) {
+			case IDM_FPS60: s_FrameCap = 60; break;
+			case IDM_FPS120: s_FrameCap = 120; break;
+			case IDM_FPS144: s_FrameCap = 144; break;
+			default: s_FrameCap = 0; break;
 			}
-			else {
-				CheckMenuItem(hMenu, IDM_LIMIT15, MF_UNCHECKED);
-				s_LimitFPS = 30;
-				m_dLimidFPS = (m_dLimidFPS == (1000 / s_LimitFPS)) ? 0L : (1000 / s_LimitFPS);
-				if (g_World) g_World->SetStepTime(1.0f / s_LimitFPS);
-			}
+			ApplyFrameRate();
 			break;
 		}
 		case IDM_SUBSTEP10:
@@ -9244,8 +9237,8 @@ LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 			CheckMenuItem(hMenu, IDM_DITHER, MF_CHECKED);
 			s_LimitFPS = 30;
 			m_dLimidFPS = (1000 / s_LimitFPS);
-			CheckMenuItem(hMenu, IDM_LIMIT15, MF_UNCHECKED);
-			CheckMenuItem(hMenu, IDM_LIMIT30, MF_CHECKED);
+			s_FrameCap = 0;
+			CheckFrameRateMenu(hMenu, m_dLimidFPS);
 			s_PhysicsSubSteps = GDTSTEP;
 			if (g_World) g_World->SetSubStep(s_PhysicsSubSteps);
 			CheckSubStepMenu(hMenu);

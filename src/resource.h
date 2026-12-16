@@ -168,6 +168,10 @@
 #define IDM_SUBSTEP10                   40185
 #define IDM_SUBSTEP20                   40186
 #define IDM_SUBSTEP40                   40187
+#define IDM_FPS60                       40188
+#define IDM_FPS120                      40189
+#define IDM_FPS144                      40190
+#define IDM_FPSUNLIMITED                40191
 #define ID_SETTING_                     40174
 #define IDM_ENERGY                      40176
 #define IDM_WEBHELP                     40181
@@ -194,7 +198,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        205
-#define _APS_NEXT_COMMAND_VALUE         40188
+#define _APS_NEXT_COMMAND_VALUE         40192
 #define _APS_NEXT_CONTROL_VALUE         1107
 #define _APS_NEXT_SYMED_VALUE           102
 #endif

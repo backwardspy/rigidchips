@@ -175,6 +175,8 @@ protected:
 	HRESULT Render();
 	HRESULT FrameMove();
 	int GetTickRate();
+	int GetFrameCap();
+	void ApplyFrameRate();
 	FLOAT GetPhysicsRate();
 	void DrawOnlyView();
 	void EndDrawOnlyView();

@@ -52,6 +52,7 @@ CD3DApplication::CD3DApplication()
 	m_fTickAlpha = 1.0f;
 	m_bTickClockRunning = false;
 	m_fNextTickTime = 0.0;
+	m_fNextFrameTime = 0.0;
 	m_bFocus = FALSE;
 
 	m_bFrameMoving = true;
@@ -1473,6 +1474,26 @@ HRESULT CD3DApplication::RenderUnlimited(FLOAT fAppTime, FLOAT fElapsedAppTime)
 	QueryPerformanceCounter(&count);
 	double now = (double)count.QuadPart / (double)freq.QuadPart;
 	double tickLength = 1.0 / GetTickRate();
+
+	int frameCap = GetFrameCap();
+	if (frameCap > 0)
+	{
+		double frameLength = 1.0 / frameCap;
+		// Restart the frame clock when this mode starts, when the frame cap changes,
+		// or after a slow frame.
+		if (m_fNextFrameTime < now - frameLength || m_fNextFrameTime > now + frameLength)
+			m_fNextFrameTime = now;
+		double wait = m_fNextFrameTime - now;
+		if (wait > 0.0)
+		{
+			// Sleep for most of the wait. Sleep() is not accurate, so the main loop
+			// waits for the last part.
+			if (wait > 0.002)
+				Sleep(1);
+			return S_OK;
+		}
+		m_fNextFrameTime += frameLength;
+	}
 
 	// After a long stop, do not run the missed ticks. The game is slower for that time.
 	if (!m_bTickClockRunning || now - m_fNextTickTime > 3.0 * tickLength)
