@@ -3175,19 +3175,20 @@ CMyD3DApplication::CMyD3DApplication()
 	g_pLandMesh = NULL;
 	m_pSkyMesh = new CD3DMesh();
 	for (i = 0;i < GTEXMAX;i++) pMyTexture[i] = NULL;
-	// Read settings from the settings file
+	// Use the exe folder if it has a Resources folder.
+	// If not, use the working directory.
 	GetModuleFileName(NULL, s_AppDir, MAX_PATH);
 	// Separate the path from the filename
 	TCHAR* strLastSlash = _tcsrchr(s_AppDir, TEXT('\\'));
-	*strLastSlash = TEXT('\0');
-	WIN32_FIND_DATA FindFileData;
-	HANDLE hFind;
-	char work[_MAX_PATH];
-	_tcscpy(work, s_AppDir);
-	_tcscpy(work, TEXT("\\Resources"));
-	//Å‰‚Éƒtƒ@ƒCƒ‹‚ð’T‚·
-	hFind = FindFirstFile(work, &FindFileData);
-	if (hFind == INVALID_HANDLE_VALUE) {
+	DWORD resourceAttrs = INVALID_FILE_ATTRIBUTES;
+	if (strLastSlash != NULL) {
+		*strLastSlash = TEXT('\0');
+		TCHAR work[MAX_PATH];
+		_tcscpy(work, s_AppDir);
+		_tcscat(work, TEXT("\\Resources"));
+		resourceAttrs = GetFileAttributes(work);
+	}
+	if (resourceAttrs == INVALID_FILE_ATTRIBUTES || !(resourceAttrs & FILE_ATTRIBUTE_DIRECTORY)) {
 		GetCurrentDirectory(MAX_PATH, s_AppDir);
 	}
 	_tcscpy(s_ResourceDir, s_AppDir);
