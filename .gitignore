@@ -5,5 +5,3 @@
 *.suo
 Debug/
 Release/
-!Release/Data
-!Release/Resources
