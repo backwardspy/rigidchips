@@ -168,6 +168,7 @@
 #define ID_SETTING_                     40174
 #define IDM_ENERGY                      40176
 #define IDM_WEBHELP                     40181
+#define IDM_EXIT_CONFIRM                40184
 #define IDC_BACKBUFFERFORMAT_COMBO      1007
 #define IDC_DEPTHSTENCILBUFFERFORMAT_COMBO 1008
 #define IDC_VERTEXPROCESSING_COMBO      1009
@@ -190,7 +191,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
 #define _APS_NEXT_RESOURCE_VALUE        205
-#define _APS_NEXT_COMMAND_VALUE         40184
+#define _APS_NEXT_COMMAND_VALUE         40185
 #define _APS_NEXT_CONTROL_VALUE         1107
 #define _APS_NEXT_SYMED_VALUE           102
 #endif

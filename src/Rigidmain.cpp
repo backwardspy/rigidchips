@@ -9478,6 +9478,40 @@ LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 			CallModeChange = 1;
 			break;
 		}
+		case IDM_EXIT_CONFIRM:
+		{
+			// It is easy to push Esc by mistake. Prompt first to avoid unintended exits.
+			// In fullscreen mode, the message box can be behind the game.
+			// Thus, the game changes to windowed mode while it shows the message box.
+			// If the user selects No, the game changes to fullscreen mode again.
+			Pause(TRUE);
+			int win = m_bWindowed;
+			if (m_bWindowed == FALSE)
+			{
+				if (FAILED(ToggleFullscreen()))
+				{
+					DisplayErrorMsg(D3DAPPERR_RESIZEFAILED, MSGERR_APPMUSTEXIT);
+					return 0;
+				}
+			}
+			InvalidateRect(g_hWnd, NULL, NULL);
+			if (MessageBox(hWnd, "Quit RigidChips?", m_strWindowTitle, MB_YESNO | MB_ICONQUESTION) == IDYES)
+			{
+				Pause(FALSE);
+				SendMessage(hWnd, WM_CLOSE, 0, 0);
+				return 0;
+			}
+			if (win == FALSE)
+			{
+				if (FAILED(ToggleFullscreen()))
+				{
+					DisplayErrorMsg(D3DAPPERR_RESIZEFAILED, MSGERR_APPMUSTEXIT);
+				}
+				Resize3DEnvironment();
+			}
+			Pause(FALSE);
+			return 0;
+		}
 		case IDM_SAVELOG:
 		{
 			if (KeyRecordMode == 1) KeyRecordMax = KeyRecordCount;

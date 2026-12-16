@@ -388,7 +388,7 @@ BEGIN
     VK_F3,          IDM_CONFIGINPUT,        VIRTKEY, NOINVERT
     VK_F2,          IDM_DITHER,             VIRTKEY, CONTROL, NOINVERT
     "8",            IDM_ENERGY,             VIRTKEY, NOINVERT
-    VK_ESCAPE,      IDM_EXIT,               VIRTKEY, NOINVERT
+    VK_ESCAPE,      IDM_EXIT_CONFIRM,       VIRTKEY, NOINVERT
     "X",            IDM_EXIT,               VIRTKEY, ALT, NOINVERT
     "1",            IDM_GRAVITY,            VIRTKEY, NOINVERT
     "4",            IDM_JET,                VIRTKEY, NOINVERT
