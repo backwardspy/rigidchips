@@ -112,7 +112,7 @@
       <Culture>0x0409</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>dsound.lib;dinput8.lib;dxerr9.lib;d3dx9dt.lib;d3d9.lib;d3dxof.lib;dxguid.lib;winmm.lib;odbc32.lib;odbccp32.lib;legacy_stdio_definitions.lib;imm32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dsound.lib;dinput8.lib;dxerr9.lib;d3dx9dt.lib;d3d9.lib;d3dxof.lib;dxguid.lib;winmm.lib;odbc32.lib;odbccp32.lib;legacy_stdio_definitions.lib;comctl32.lib;imm32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>.\Release/Rigid.exe</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <IgnoreSpecificDefaultLibraries>libci.lib;libcp.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
@@ -159,7 +159,7 @@
       <Culture>0x0411</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>dsound.lib;dinput8.lib;dxerr9.lib;d3dx9dt.lib;d3d9.lib;imm32.lib;d3dxof.lib;dxguid.lib;winmm.lib;odbc32.lib;odbccp32.lib;legacy_stdio_definitions.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dsound.lib;dinput8.lib;dxerr9.lib;d3dx9dt.lib;d3d9.lib;imm32.lib;d3dxof.lib;dxguid.lib;winmm.lib;odbc32.lib;odbccp32.lib;legacy_stdio_definitions.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>.\Debug/Rigid.exe</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
@@ -196,6 +196,7 @@
     <ClInclude Include="src\GPlayers.h" />
     <ClInclude Include="src\GRigid.hpp" />
     <ClInclude Include="src\GVector.hpp" />
+    <ClInclude Include="src\InputDialog.h" />
     <ClInclude Include="src\InputMap.h" />
     <ClInclude Include="src\luaScript.hpp" />
     <ClInclude Include="src\luaSub.hpp" />
@@ -223,6 +224,7 @@
     <ClCompile Include="src\Globals.cpp" />
     <ClCompile Include="src\GRigid.cpp" />
     <ClCompile Include="src\GVector.cpp" />
+    <ClCompile Include="src\InputDialog.cpp" />
     <ClCompile Include="src\InputMap.cpp" />
     <ClCompile Include="src\luaScript.cpp" />
     <ClCompile Include="src\luaSub.cpp" />

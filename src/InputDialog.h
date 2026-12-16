@@ -1,0 +1,13 @@
+//-----------------------------------------------------------------------------
+// File: InputDialog.h
+//
+// Desc: The dialog that changes the input mappings
+//-----------------------------------------------------------------------------
+#ifndef INPUTDIALOG_H
+#define INPUTDIALOG_H
+#include <windows.h>
+
+// Show the input mapping dialog. The function returns when the user closes the dialog.
+void InputDialog_Show(HWND hWndParent);
+
+#endif

@@ -12,6 +12,7 @@
 #define IDD_NETDIALOG                   197
 #define IDR_NET_ACCEL                   200
 #define IDB_BITMAP1                     202
+#define IDD_INPUTMAP                    203
 #define IDC_DEVICE_COMBO                1000
 #define IDC_ATTACKEDIT                  1000
 #define IDC_ATTACKTEXT                  1000
@@ -174,15 +175,21 @@
 #define IDC_ADAPTERFORMAT_COMBO         1003
 #define IDC_REFRESHRATE_COMBO           1006
 #define IDC_RESOLUTION_COMBO            1004
+#define IDC_INPUTMAP_DEVICE             1100
+#define IDC_INPUTMAP_ACTIONS            1101
+#define IDC_INPUTMAP_STATUS             1102
+#define IDC_INPUTMAP_CHANGE             1103
+#define IDC_INPUTMAP_CLEAR              1104
+#define IDC_INPUTMAP_RESET              1105
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                     1
-#define _APS_NEXT_RESOURCE_VALUE        203
+#define _APS_NEXT_RESOURCE_VALUE        204
 #define _APS_NEXT_COMMAND_VALUE         40184
-#define _APS_NEXT_CONTROL_VALUE         1005
+#define _APS_NEXT_CONTROL_VALUE         1106
 #define _APS_NEXT_SYMED_VALUE           102
 #endif
 #endif
