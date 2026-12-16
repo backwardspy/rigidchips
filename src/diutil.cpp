@@ -28,6 +28,8 @@ CInputDeviceManager::CInputDeviceManager()
 	m_dwNumDevices = 0;
 	m_dwMaxDevices = 10;
 	m_pDI = NULL;
+	m_MapCallback = NULL;
+	m_MapCallbackParam = NULL;
 
 	// Allocate DeviceInfo structs
 	m_pDevices = NULL;
@@ -125,18 +127,68 @@ HRESULT CInputDeviceManager::AddDevice(const DIDEVICEINSTANCE* pdidi,
 			return hr;
 	}
 
-	// Build the action map
-	hr = m_pDevices[dwCurrentDevice].pdidDevice->BuildActionMap(&m_diaf, m_strUserName, 0);
-	if (FAILED(hr))
-		return hr;
-
-	// Set the action map for the current device
-	hr = m_pDevices[dwCurrentDevice].pdidDevice->SetActionMap(&m_diaf, m_strUserName, 0);
+	hr = BuildAndSetActionMap(dwCurrentDevice);
 	if (FAILED(hr))
 		return hr;
 
 	// Continue enumerating suitable devices
 	return S_OK;
+}
+
+
+
+
+//-----------------------------------------------------------------------------
+// Name: GetProductOrdinal()
+// Desc: Get the number of the device among the devices of the same product.
+//       The first device is number 1.
+//-----------------------------------------------------------------------------
+DWORD CInputDeviceManager::GetProductOrdinal(DWORD dwIndex)
+{
+	DIDEVICEINSTANCE didi;
+	ZeroMemory(&didi, sizeof(didi));
+	didi.dwSize = sizeof(didi);
+	if (FAILED(m_pDevices[dwIndex].pdidDevice->GetDeviceInfo(&didi)))
+		return 1;
+
+	DWORD dwOrdinal = 1;
+	for (DWORD i = 0; i < dwIndex; i++)
+	{
+		DIDEVICEINSTANCE other;
+		ZeroMemory(&other, sizeof(other));
+		other.dwSize = sizeof(other);
+		if (SUCCEEDED(m_pDevices[i].pdidDevice->GetDeviceInfo(&other)) &&
+			IsEqualGUID(other.guidProduct, didi.guidProduct))
+			dwOrdinal++;
+	}
+	return dwOrdinal;
+}
+
+
+
+
+//-----------------------------------------------------------------------------
+// Name: BuildAndSetActionMap()
+// Desc: Build the default action map for a device.
+//       Let the app change the action map.
+//       Then set the action map on the device.
+//-----------------------------------------------------------------------------
+HRESULT CInputDeviceManager::BuildAndSetActionMap(DWORD dwIndex)
+{
+	LPDIRECTINPUTDEVICE8 pdidDevice = m_pDevices[dwIndex].pdidDevice;
+
+	HRESULT hr = pdidDevice->BuildActionMap(&m_diaf, m_strUserName, 0);
+	if (FAILED(hr))
+		return hr;
+
+	// The app puts the user mappings into the action map here.
+	// DirectInput cannot save the user mappings on Windows Vista and later versions.
+	if (m_MapCallback)
+		m_MapCallback(pdidDevice, GetProductOrdinal(dwIndex), &m_diaf, m_MapCallbackParam);
+
+	// SetActionMap can return DI_SETTINGSNOTSAVED because it cannot save the user mappings.
+	// This value is not an error. The device uses the user mappings.
+	return pdidDevice->SetActionMap(&m_diaf, m_strUserName, 0);
 }
 
 
@@ -202,11 +254,7 @@ HRESULT CInputDeviceManager::SetActionFormat(DIACTIONFORMAT& diaf, BOOL bReenume
 		// Apply the new action map to the current devices.
 		for (DWORD i = 0; i < m_dwNumDevices; i++)
 		{
-			hr = m_pDevices[i].pdidDevice->BuildActionMap(&m_diaf, m_strUserName, 0);
-			if (FAILED(hr))
-				return hr;
-
-			hr = m_pDevices[i].pdidDevice->SetActionMap(&m_diaf, m_strUserName, 0);
+			hr = BuildAndSetActionMap(i);
 			if (FAILED(hr))
 				return hr;
 		}
@@ -228,7 +276,9 @@ HRESULT CInputDeviceManager::SetActionFormat(DIACTIONFORMAT& diaf, BOOL bReenume
 HRESULT CInputDeviceManager::Create(HWND hWnd, TCHAR* strUserName,
 	DIACTIONFORMAT& diaf,
 	LPDIMANAGERCALLBACK AddDeviceCallback,
-	LPVOID pCallbackParam)
+	LPVOID pCallbackParam,
+	LPDIMAPCALLBACK MapCallback,
+	LPVOID pMapCallbackParam)
 {
 	HRESULT hr;
 
@@ -237,6 +287,8 @@ HRESULT CInputDeviceManager::Create(HWND hWnd, TCHAR* strUserName,
 	m_strUserName = strUserName;
 	m_AddDeviceCallback = AddDeviceCallback;
 	m_AddDeviceCallbackParam = pCallbackParam;
+	m_MapCallback = MapCallback;
+	m_MapCallbackParam = pMapCallbackParam;
 
 	// Create the base DirectInput object
 	hr = DirectInput8Create(GetModuleHandle(NULL), DIRECTINPUT_VERSION,

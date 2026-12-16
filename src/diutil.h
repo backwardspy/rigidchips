@@ -24,6 +24,7 @@ public:
 	};
 
 	typedef HRESULT(CALLBACK *LPDIMANAGERCALLBACK)(CInputDeviceManager::DeviceInfo* pDeviceInfo, const DIDEVICEINSTANCE* pdidi, LPVOID);
+	typedef void(CALLBACK *LPDIMAPCALLBACK)(LPDIRECTINPUTDEVICE8 pdidDevice, DWORD dwOrdinal, DIACTIONFORMAT* pdiaf, LPVOID);
 
 private:
 	BOOL                    m_bCleanupCOM;
@@ -38,6 +39,11 @@ private:
 
 	LPDIMANAGERCALLBACK  m_AddDeviceCallback;
 	LPVOID               m_AddDeviceCallbackParam;
+	LPDIMAPCALLBACK      m_MapCallback;
+	LPVOID               m_MapCallbackParam;
+
+	DWORD GetProductOrdinal(DWORD dwIndex);
+	HRESULT BuildAndSetActionMap(DWORD dwIndex);
 
 public:
 	// Device control
@@ -49,7 +55,8 @@ public:
 
 	// Construction
 	HRESULT SetActionFormat(DIACTIONFORMAT& diaf, BOOL bReenumerate);
-	HRESULT Create(HWND hWnd, TCHAR* strUserName, DIACTIONFORMAT& diaf, LPDIMANAGERCALLBACK AddDeviceCallback, LPVOID pCallbackParam);
+	HRESULT Create(HWND hWnd, TCHAR* strUserName, DIACTIONFORMAT& diaf, LPDIMANAGERCALLBACK AddDeviceCallback, LPVOID pCallbackParam,
+		LPDIMAPCALLBACK MapCallback = NULL, LPVOID pMapCallbackParam = NULL);
 
 	CInputDeviceManager();
 	~CInputDeviceManager();

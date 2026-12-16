@@ -15,6 +15,7 @@
 #include "GVector.hpp"
 #include "GRigid.hpp"
 #include "Rigidmain.h"
+#include "InputMap.h"
 #include "readData.hpp"
 #include "luaScript.hpp"
 #include "luaSystem.hpp"
@@ -3662,7 +3663,7 @@ HRESULT CMyD3DApplication::InitInput(HWND hWnd)
 	m_pInputDeviceManager = new CInputDeviceManager();
 
 	if (FAILED(hr = m_pInputDeviceManager->Create(hWnd, NULL, m_diafGame,
-		StaticInputAddDeviceCB, this)))
+		StaticInputAddDeviceCB, this, InputMap_Apply, s_SettingsFile)))
 		return DXTRACE_ERR("m_pInputDeviceManager->Create", hr);
 
 	return S_OK;

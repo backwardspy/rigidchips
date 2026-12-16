@@ -196,6 +196,7 @@
     <ClInclude Include="src\GPlayers.h" />
     <ClInclude Include="src\GRigid.hpp" />
     <ClInclude Include="src\GVector.hpp" />
+    <ClInclude Include="src\InputMap.h" />
     <ClInclude Include="src\luaScript.hpp" />
     <ClInclude Include="src\luaSub.hpp" />
     <ClInclude Include="src\luaSystem.hpp" />
@@ -222,6 +223,7 @@
     <ClCompile Include="src\Globals.cpp" />
     <ClCompile Include="src\GRigid.cpp" />
     <ClCompile Include="src\GVector.cpp" />
+    <ClCompile Include="src\InputMap.cpp" />
     <ClCompile Include="src\luaScript.cpp" />
     <ClCompile Include="src\luaSub.cpp" />
     <ClCompile Include="src\luaSystem.cpp" />
