@@ -143,7 +143,6 @@ public:
 
 	CInputDeviceManager*    m_pInputDeviceManager;  // DirectInput device manager
 	DIACTIONFORMAT          m_diafGame;             // Action format for game play
-	LPDIRECT3DSURFACE9      m_pDIConfigSurface;     // Surface for config'ing DInput devices
 	UserInput               m_UserInput;            // Struct for storing user input 
 
 	FLOAT                   m_fSoundPlayRepeatCountdown; // Sound repeat timer
@@ -200,8 +199,6 @@ public:
 	HRESULT InitChips(float a, int hereFlag);
 	HRESULT InputAddDeviceCB(CInputDeviceManager::DeviceInfo* pDeviceInfo, const DIDEVICEINSTANCE* pdidi);
 	static HRESULT CALLBACK StaticInputAddDeviceCB(CInputDeviceManager::DeviceInfo* pDeviceInfo, const DIDEVICEINSTANCE* pdidi, LPVOID pParam);
-	BOOL    ConfigureInputDevicesCB(IUnknown* pUnknown);
-	static BOOL CALLBACK StaticConfigureInputDevicesCB(IUnknown* pUnknown, VOID* pUserData);
 private:
 	HRESULT _record();
 	HRESULT _show_network();

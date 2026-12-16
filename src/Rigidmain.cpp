@@ -3163,7 +3163,6 @@ CMyD3DApplication::CMyD3DApplication()
 	m_pInputDeviceManager = NULL;
 	//    m_pMusicManager             = NULL;
 	//    m_pBoundSound1              = NULL;
-	m_pDIConfigSurface = NULL;
 	m_hIMC = NULL;
 
 	ZeroMemory(&m_UserInput, sizeof(m_UserInput));
@@ -4522,73 +4521,9 @@ HRESULT CMyD3DApplication::RestoreDeviceObjects()
 	m_pFontL->RestoreDeviceObjects();
 	m_pFont3D->RestoreDeviceObjects();
 
-
-
-	if (!m_bWindowed)
-	{
-		// Create a surface for configuring DInput devices
-		if (FAILED(hr = m_pd3dDevice->CreateOffscreenPlainSurface(640, 480,
-			m_d3dsdBackBuffer.Format, D3DPOOL_SYSTEMMEM, &m_pDIConfigSurface, NULL)))
-			return DXTRACE_ERR("CreateImageSurface", hr);
-	}
 	g_World->MainStepCount = 0;
 
 	return S_OK;
-}
-
-
-
-
-//-----------------------------------------------------------------------------
-// Name: StaticConfigureInputDevicesCB()
-// Desc: Static callback helper to call into CMyD3DApplication class
-//-----------------------------------------------------------------------------
-BOOL CALLBACK CMyD3DApplication::StaticConfigureInputDevicesCB(
-	IUnknown* pUnknown, VOID* pUserData)
-{
-	CMyD3DApplication* pApp = (CMyD3DApplication*)pUserData;
-	return pApp->ConfigureInputDevicesCB(pUnknown);
-}
-
-
-
-
-//-----------------------------------------------------------------------------
-// Name: ConfigureInputDevicesCB()
-// Desc: Callback function for configuring input devices. This function is
-//       called in fullscreen modes, so that the input device configuration
-//       window can update the screen.
-//-----------------------------------------------------------------------------
-BOOL CMyD3DApplication::ConfigureInputDevicesCB(IUnknown* pUnknown)
-{
-	// Get access to the surface
-	LPDIRECT3DSURFACE9 pConfigSurface = NULL;
-	if (FAILED(pUnknown->QueryInterface(IID_IDirect3DSurface9,
-		(VOID**)&pConfigSurface)))
-		return TRUE;
-
-	// Render the scene, with the config surface blitted on top
-	Render();
-
-	RECT  rcSrc;
-	SetRect(&rcSrc, 0, 0, 640, 480);
-
-	POINT ptDst;
-	ptDst.x = (m_d3dsdBackBuffer.Width - 640) / 2;
-	ptDst.y = (m_d3dsdBackBuffer.Height - 480) / 2;
-
-	LPDIRECT3DSURFACE9 pBackBuffer;
-	m_pd3dDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pBackBuffer);
-	m_pd3dDevice->UpdateSurface(pConfigSurface, &rcSrc, pBackBuffer, &ptDst);
-	pBackBuffer->Release();
-
-	// Present the backbuffer contents to the front buffer
-	m_pd3dDevice->Present(0, 0, 0, 0);
-
-	// Release the surface
-	pConfigSurface->Release();
-
-	return TRUE;
 }
 
 
@@ -9583,7 +9518,6 @@ HRESULT CMyD3DApplication::InvalidateDeviceObjects()
 	m_pFont->InvalidateDeviceObjects();
 	m_pFontL->InvalidateDeviceObjects();
 	m_pFont3D->InvalidateDeviceObjects();
-	SAFE_RELEASE(m_pDIConfigSurface);
 
 	return S_OK;
 }

@@ -52,7 +52,6 @@ public:
 	LPDIRECTINPUT8 GetDirectInput() const { return m_pDI; }
 	HRESULT BuildActionMap(DWORD dwIndex, DIACTIONFORMAT* pdiaf);
 	DWORD GetProductOrdinal(DWORD dwIndex);
-	HRESULT ConfigureDevices(HWND hWnd, IUnknown* pSurface, VOID* pCallback, DWORD dwFlags, LPVOID pvCBParam);
 	VOID UnacquireDevices();
 	VOID SetFocus(HWND hWnd);
 

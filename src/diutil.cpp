@@ -353,64 +353,6 @@ HRESULT CInputDeviceManager::Create(HWND hWnd, TCHAR* strUserName,
 
 
 //-----------------------------------------------------------------------------
-// Name: ConfigureDevices()
-// Desc: Pause input and display the device configuration UI
-//-----------------------------------------------------------------------------
-HRESULT CInputDeviceManager::ConfigureDevices(HWND hWnd, IUnknown* pSurface,
-	VOID* ConfigureDevicesCB,
-	DWORD dwFlags, LPVOID pvCBParam)
-{
-	HRESULT hr;
-
-	// Initialize all the colors here
-	DICOLORSET dics;
-	ZeroMemory(&dics, sizeof(DICOLORSET));
-	dics.dwSize = sizeof(DICOLORSET);
-
-	// Fill in all the params
-	DICONFIGUREDEVICESPARAMS dicdp;
-	ZeroMemory(&dicdp, sizeof(dicdp));
-	dicdp.dwSize = sizeof(dicdp);
-	dicdp.dwcFormats = 1;
-	dicdp.lprgFormats = &m_diaf;
-	dicdp.hwnd = hWnd;
-	dicdp.lpUnkDDSTarget = pSurface;
-
-	if (m_strUserName)
-	{
-		dicdp.dwcUsers = 1;
-		dicdp.lptszUserNames = m_strUserName;
-	}
-
-	// Unacquire the devices so that mouse doesn't control the game while in control panel
-	UnacquireDevices();
-
-	hr = m_pDI->ConfigureDevices((LPDICONFIGUREDEVICESCALLBACK)ConfigureDevicesCB,
-		&dicdp, dwFlags, pvCBParam);
-	if (FAILED(hr))
-	{
-		// this call always fails on windows vista and later, because microsoft
-		// removed the dialog.
-		// the caller deletes the device states before this call.
-		// so we enumerate the devices again, and this makes new device states.
-		SetActionFormat(m_diaf, TRUE);
-		return hr;
-	}
-
-	if (dwFlags & DICD_EDIT)
-	{
-		// Re-set up the devices
-		hr = SetActionFormat(m_diaf, TRUE);
-		if (FAILED(hr))
-			return hr;
-	}
-
-	return S_OK;
-}
-
-
-
-//-----------------------------------------------------------------------------
 // Name: UnacquireDevices()
 // Desc: Unacquire all devices in the member list
 //-----------------------------------------------------------------------------
