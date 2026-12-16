@@ -1451,6 +1451,7 @@ HRESULT CD3DApplication::Render3DEnvironment()
 	hr = m_pd3dDevice->Present(NULL, NULL, NULL, NULL);
 	if (D3DERR_DEVICELOST == hr)
 		m_bDeviceLost = true;
+	UpdateTitleFPS();
 
 	return S_OK;
 }
@@ -1512,8 +1513,35 @@ HRESULT CD3DApplication::RenderUnlimited(FLOAT fAppTime, FLOAT fElapsedAppTime)
 	hr = m_pd3dDevice->Present(NULL, NULL, NULL, NULL);
 	if (D3DERR_DEVICELOST == hr)
 		m_bDeviceLost = true;
+	UpdateTitleFPS();
 
 	return S_OK;
+}
+
+
+
+
+//-----------------------------------------------------------------------------
+// Name: UpdateTitleFPS()
+// Desc: Puts the frame rate and the physics step rate in the window title.
+//       An asterisk after the frame rate means that the frame limiter is on.
+//-----------------------------------------------------------------------------
+void CD3DApplication::UpdateTitleFPS()
+{
+	static FLOAT fLastTime = 0.0f;
+	static DWORD dwFrames = 0;
+	FLOAT fTime = DXUtil_Timer(TIMER_GETABSOLUTETIME);
+	++dwFrames;
+	if (fTime - fLastTime < 1.0f)
+		return;
+
+	TCHAR strTitle[200];
+	_sntprintf(strTitle, 200, _T("%s - %.0f fps%s, phys %.0f hz"), m_strWindowTitle,
+		dwFrames / (fTime - fLastTime), m_dLimidFPS != 0 ? _T("*") : _T(""), GetPhysicsRate());
+	strTitle[199] = _T('\0');
+	SetWindowText(m_hWnd, strTitle);
+	fLastTime = fTime;
+	dwFrames = 0;
 }
 
 

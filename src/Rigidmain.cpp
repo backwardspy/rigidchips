@@ -6481,6 +6481,14 @@ int CMyD3DApplication::GetTickRate()
 	return s_LimitFPS;
 }
 
+// Return the number of physics steps each second. This number is the measured
+// tick rate multiplied by the substep count.
+FLOAT CMyD3DApplication::GetPhysicsRate()
+{
+	if (g_World == NULL) return 0.0f;
+	return m_fFPS * g_World->SubStep;
+}
+
 // Set the camera for a frame between two ticks. Then draw the script lines of
 // the last tick again.
 void CMyD3DApplication::DrawOnlyView()

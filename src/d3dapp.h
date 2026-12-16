@@ -92,6 +92,7 @@ protected:
 	HRESULT RenderUnlimited(FLOAT fAppTime, FLOAT fElapsedAppTime);
 	virtual HRESULT AdjustWindowForChange();
 	virtual void UpdateStats();
+	void UpdateTitleFPS();
 
 protected:
 	// Main objects used for creating and rendering the 3D scene
@@ -131,6 +132,7 @@ protected:
 	virtual HRESULT FrameMove() { return S_OK; }
 	virtual HRESULT Render() { return S_OK; }
 	virtual int     GetTickRate() { return 30; }
+	virtual FLOAT   GetPhysicsRate() { return 0.0f; }
 	virtual HRESULT InvalidateDeviceObjects() { return S_OK; }
 	virtual HRESULT DeleteDeviceObjects() { return S_OK; }
 	virtual HRESULT FinalCleanup() { return S_OK; }
