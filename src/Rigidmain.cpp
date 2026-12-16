@@ -3174,7 +3174,7 @@ CMyD3DApplication::CMyD3DApplication()
 	g_pLandMesh = NULL;
 	m_pSkyMesh = new CD3DMesh();
 	for (i = 0;i < GTEXMAX;i++) pMyTexture[i] = NULL;
-	// Read settings from registry
+	// Read settings from the settings file
 	GetModuleFileName(NULL, s_AppDir, MAX_PATH);
 	// Separate the path from the filename
 	TCHAR* strLastSlash = _tcsrchr(s_AppDir, TEXT('\\'));
@@ -3391,68 +3391,159 @@ HRESULT CMyD3DApplication::OneTimeSceneInit()
 
 
 //-----------------------------------------------------------------------------
+// Settings file helpers
+//-----------------------------------------------------------------------------
+#define SETTINGS_SECTION TEXT("Settings")
+
+static TCHAR s_SettingsFile[MAX_PATH];
+
+static BOOL SettingsFileExists(LPCTSTR path)
+{
+	return GetFileAttributes(path) != INVALID_FILE_ATTRIBUTES;
+}
+
+// Find the settings file and put its path in s_SettingsFile.
+// Use the first condition that is true:
+//   1. If Rigid.ini is in the exe folder, use this file.
+//   2. If Rigid.ini is in the RigidChips folder in %APPDATA%, use this file.
+//   3. If the exe folder is writable, use Rigid.ini in the exe folder.
+//   4. If the exe folder is not writable, use Rigid.ini in the RigidChips folder.
+// The function returns TRUE if the settings file exists.
+static BOOL ChooseSettingsFile()
+{
+	TCHAR exeFile[MAX_PATH];
+	GetModuleFileName(NULL, exeFile, MAX_PATH);
+	TCHAR* slash = _tcsrchr(exeFile, TEXT('\\'));
+	if (slash) slash[1] = TEXT('\0');
+	else exeFile[0] = TEXT('\0');
+	_tcsncat(exeFile, TEXT("Rigid.ini"), MAX_PATH - _tcslen(exeFile) - 1);
+
+	TCHAR appDataDir[MAX_PATH] = TEXT("");
+	TCHAR appDataFile[MAX_PATH] = TEXT("");
+	DWORD len = GetEnvironmentVariable(TEXT("APPDATA"), appDataDir, MAX_PATH);
+	if (len > 0 && len < MAX_PATH - 32) {
+		_tcscat(appDataDir, TEXT("\\RigidChips"));
+		_stprintf(appDataFile, TEXT("%s\\Rigid.ini"), appDataDir);
+	}
+
+	if (SettingsFileExists(exeFile)) {
+		_tcscpy(s_SettingsFile, exeFile);
+		return TRUE;
+	}
+	if (appDataFile[0] && SettingsFileExists(appDataFile)) {
+		_tcscpy(s_SettingsFile, appDataFile);
+		return TRUE;
+	}
+
+	// Make a test file to find if the exe folder is writable.
+	// Delete the test file after the test.
+	// If an empty settings file exists, ReadSettings() does not read the registry.
+	HANDLE h = CreateFile(exeFile, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+	if (h != INVALID_HANDLE_VALUE || !appDataFile[0]) {
+		if (h != INVALID_HANDLE_VALUE) {
+			CloseHandle(h);
+			DeleteFile(exeFile);
+		}
+		_tcscpy(s_SettingsFile, exeFile);
+		return FALSE;
+	}
+	CreateDirectory(appDataDir, NULL);
+	_tcscpy(s_SettingsFile, appDataFile);
+	return FALSE;
+}
+
+// If hkey is not NULL, read the value from the registry.
+// If hkey is NULL, read the value from the settings file.
+// Use the current value as the default value.
+static void ReadIntSetting(HKEY hkey, LPCTSTR name, DWORD* value)
+{
+	if (hkey) DXUtil_ReadIntRegKey(hkey, const_cast<TCHAR*>(name), value, *value);
+	else *value = GetPrivateProfileInt(SETTINGS_SECTION, name, (INT)*value, s_SettingsFile);
+}
+
+static void ReadStringSetting(HKEY hkey, LPCTSTR name, TCHAR* value, DWORD cch, LPCTSTR def)
+{
+	if (hkey) DXUtil_ReadStringRegKeyCch(hkey, const_cast<TCHAR*>(name), value, cch, const_cast<TCHAR*>(def));
+	else GetPrivateProfileString(SETTINGS_SECTION, name, def, value, cch, s_SettingsFile);
+}
+
+static void WriteIntSetting(LPCTSTR name, DWORD value)
+{
+	TCHAR buf[16];
+	_stprintf(buf, TEXT("%lu"), value);
+	WritePrivateProfileString(SETTINGS_SECTION, name, buf, s_SettingsFile);
+}
+
+static void WriteStringSetting(LPCTSTR name, LPCTSTR value)
+{
+	// Put quotes around the value.
+	// The quotes make GetPrivateProfileString keep the spaces at the start and end of the value.
+	TCHAR buf[MAX_PATH + 3];
+	_sntprintf(buf, MAX_PATH + 2, TEXT("\"%s\""), value);
+	buf[MAX_PATH + 2] = TEXT('\0');
+	WritePrivateProfileString(SETTINGS_SECTION, name, buf, s_SettingsFile);
+}
+
+//-----------------------------------------------------------------------------
 // Name: ReadSettings()
-// Desc: Read the app settings from the registry
+// Desc: Read the app settings from the settings file
 //-----------------------------------------------------------------------------
 VOID CMyD3DApplication::ReadSettings()
 {
-	HKEY hkey;
-	if (ERROR_SUCCESS == RegCreateKeyEx(HKEY_CURRENT_USER, DXAPP_KEY,
-		0, NULL, REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, NULL, &hkey, NULL))
-	{
-		// TODO: change as needed
+	// If no settings file exists, read the old registry settings one time.
+	// WriteSettings() then writes these settings to the settings file.
+	HKEY hkey = NULL;
+	if (!ChooseSettingsFile() &&
+		RegOpenKeyEx(HKEY_CURRENT_USER, DXAPP_KEY, 0, KEY_READ, &hkey) != ERROR_SUCCESS)
+		hkey = NULL;
 
-		// Read the stored window width/height.  This is just an example,
-		// of how to use DXUtil_Read*() functions.
-		DXUtil_ReadIntRegKey(hkey, TEXT("Width"), &m_dwCreationWidth, m_dwCreationWidth);
-		DXUtil_ReadIntRegKey(hkey, TEXT("Height"), &m_dwCreationHeight, m_dwCreationHeight);
-		DXUtil_ReadIntRegKey(hkey, TEXT("Sound"), &SoundType, SoundType);
+	ReadIntSetting(hkey, TEXT("Width"), &m_dwCreationWidth);
+	ReadIntSetting(hkey, TEXT("Height"), &m_dwCreationHeight);
+	ReadIntSetting(hkey, TEXT("Sound"), &SoundType);
 
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowMeter"), &ShowMeter, ShowMeter);
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowRegulation"), &ShowRegulation, ShowRegulation);
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowShadowFlag"), &ShowShadowFlag, ShowShadowFlag);
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowMessage"), &ShowMessage, ShowMessage);
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowVariable"), &ShowVariable, ShowVariable);
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowCowl"), &ShowCowl, ShowCowl);
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowGhost"), &ShowGhost, ShowGhost);
-		DXUtil_ReadIntRegKey(hkey, TEXT("LimidFPS"), &m_dLimidFPS, m_dLimidFPS);
-		DXUtil_ReadIntRegKey(hkey, TEXT("FastShadow"), &FastShadow, FastShadow);
-		if (m_dLimidFPS == (1000 / 15)) s_LimitFPS = 15;
-		else  s_LimitFPS = 30;
+	ReadIntSetting(hkey, TEXT("ShowMeter"), &ShowMeter);
+	ReadIntSetting(hkey, TEXT("ShowRegulation"), &ShowRegulation);
+	ReadIntSetting(hkey, TEXT("ShowShadowFlag"), &ShowShadowFlag);
+	ReadIntSetting(hkey, TEXT("ShowMessage"), &ShowMessage);
+	ReadIntSetting(hkey, TEXT("ShowVariable"), &ShowVariable);
+	ReadIntSetting(hkey, TEXT("ShowCowl"), &ShowCowl);
+	ReadIntSetting(hkey, TEXT("ShowGhost"), &ShowGhost);
+	ReadIntSetting(hkey, TEXT("LimidFPS"), &m_dLimidFPS);
+	ReadIntSetting(hkey, TEXT("FastShadow"), &FastShadow);
+	if (m_dLimidFPS == (1000 / 15)) s_LimitFPS = 15;
+	else  s_LimitFPS = 30;
 
-		DXUtil_ReadIntRegKey(hkey, TEXT("TextureAlpha"), &TextureAlpha, TextureAlpha);
-		DXUtil_ReadIntRegKey(hkey, TEXT("BackFaces"), &BackFaces, BackFaces);
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowShadowFlag"), &ShowShadowFlag, ShowShadowFlag);
-		DXUtil_ReadIntRegKey(hkey, TEXT("ShowDustFlag"), &ShowDustFlag, ShowDustFlag);
-		DXUtil_ReadIntRegKey(hkey, TEXT("DitherFlag"), &DitherFlag, DitherFlag);
-		DWORD v = (DWORD)g_FarMax;
-		DXUtil_ReadIntRegKey(hkey, TEXT("FogLevel"), &v, v);
-		g_FarMax = (float)v;
-		v = (DWORD)(g_MarkerSize * 1000);
-		DXUtil_ReadIntRegKey(hkey, TEXT("MarkerSize"), &v, v);
-		g_MarkerSize = (float)(v / 1000.0f);
-		v = (DWORD)(g_NameSize * 1000);
-		DXUtil_ReadIntRegKey(hkey, TEXT("NameSize"), &v, v);
-		g_NameSize = (float)(v / 1000.0f);
+	ReadIntSetting(hkey, TEXT("TextureAlpha"), &TextureAlpha);
+	ReadIntSetting(hkey, TEXT("BackFaces"), &BackFaces);
+	ReadIntSetting(hkey, TEXT("ShowDustFlag"), &ShowDustFlag);
+	ReadIntSetting(hkey, TEXT("DitherFlag"), &DitherFlag);
+	DWORD v = (DWORD)g_FarMax;
+	ReadIntSetting(hkey, TEXT("FogLevel"), &v);
+	g_FarMax = (float)v;
+	v = (DWORD)(g_MarkerSize * 1000);
+	ReadIntSetting(hkey, TEXT("MarkerSize"), &v);
+	g_MarkerSize = (float)(v / 1000.0f);
+	v = (DWORD)(g_NameSize * 1000);
+	ReadIntSetting(hkey, TEXT("NameSize"), &v);
+	g_NameSize = (float)(v / 1000.0f);
 
-		DXUtil_ReadStringRegKeyCb(hkey, TEXT("CurrWorkDir"), s_CurrDataDir, MAX_PATH, s_DataDir);
+	ReadStringSetting(hkey, TEXT("CurrWorkDir"), s_CurrDataDir, MAX_PATH, s_DataDir);
 
-		DXUtil_ReadStringRegKeyCb(hkey, TEXT("SessionName"), SessionName, 256, "RigidChips");
-		if (SessionName[0] == '\0') strcpy(SessionName, "RigidChips");
-		DXUtil_ReadStringRegKeyCb(hkey, TEXT("PlayerName"), PlayerName, MAX_PLAYER_NAME, "Player");
-		if (PlayerName[0] == '\0') strcpy(PlayerName, "Player");
-		DXUtil_ReadStringRegKeyCb(hkey, TEXT("HostName"), HostName, 256, "localhost");
-		if (HostName[0] == '\0') strcpy(HostName, "localhost");
-		DXUtil_ReadIntRegKey(hkey, TEXT("PortNo"), &PortNo, PortNo);
-		if (PortNo == 0) PortNo = 2345;
+	ReadStringSetting(hkey, TEXT("SessionName"), SessionName, 256, TEXT("RigidChips"));
+	if (SessionName[0] == '\0') strcpy(SessionName, "RigidChips");
+	ReadStringSetting(hkey, TEXT("PlayerName"), PlayerName, MAX_PLAYER_NAME, TEXT("Player"));
+	if (PlayerName[0] == '\0') strcpy(PlayerName, "Player");
+	ReadStringSetting(hkey, TEXT("HostName"), HostName, 256, TEXT("localhost"));
+	if (HostName[0] == '\0') strcpy(HostName, "localhost");
+	ReadIntSetting(hkey, TEXT("PortNo"), &PortNo);
+	if (PortNo == 0) PortNo = 2345;
 
-		if (m_dwCreationWidth < 160) m_dwCreationWidth = 160;
-		if (m_dwCreationHeight < 120) m_dwCreationHeight = 120;
+	if (m_dwCreationWidth < 160) m_dwCreationWidth = 160;
+	if (m_dwCreationHeight < 120) m_dwCreationHeight = 120;
 
-		DXUtil_ReadIntRegKey(hkey, TEXT("GraphicBoardType"), &GraphicBoardType, GraphicBoardType);
+	ReadIntSetting(hkey, TEXT("GraphicBoardType"), &GraphicBoardType);
 
-		RegCloseKey(hkey);
-	}
+	if (hkey) RegCloseKey(hkey);
 }
 
 
@@ -3460,53 +3551,37 @@ VOID CMyD3DApplication::ReadSettings()
 
 //-----------------------------------------------------------------------------
 // Name: WriteSettings()
-// Desc: Write the app settings to the registry
+// Desc: Write the app settings to the settings file
 //-----------------------------------------------------------------------------
 VOID CMyD3DApplication::WriteSettings()
 {
-	HKEY hkey;
-	DWORD dwType = REG_DWORD;
-	DWORD dwLength = sizeof(DWORD);
+	WriteIntSetting(TEXT("Width"), m_rcWindowClient.right);
+	WriteIntSetting(TEXT("Height"), m_rcWindowClient.bottom);
+	WriteIntSetting(TEXT("Sound"), SoundType);
+	WriteIntSetting(TEXT("ShowMeter"), ShowMeter);
+	WriteIntSetting(TEXT("ShowRegulation"), ShowRegulation);
+	WriteIntSetting(TEXT("ShowShadowFlag"), ShowShadowFlag);
+	WriteIntSetting(TEXT("ShowMessage"), ShowMessage);
+	WriteIntSetting(TEXT("ShowVariable"), ShowVariable);
+	WriteIntSetting(TEXT("ShowCowl"), ShowCowl);
+	WriteIntSetting(TEXT("ShowGhost"), ShowGhost);
+	WriteIntSetting(TEXT("LimidFPS"), m_dLimidFPS);
+	WriteIntSetting(TEXT("FastShadow"), FastShadow);
+	WriteIntSetting(TEXT("TextureAlpha"), TextureAlpha);
+	WriteIntSetting(TEXT("BackFaces"), BackFaces);
+	WriteIntSetting(TEXT("ShowDustFlag"), ShowDustFlag);
+	WriteIntSetting(TEXT("DitherFlag"), DitherFlag);
+	WriteIntSetting(TEXT("FogLevel"), (DWORD)g_FarMax);
+	WriteIntSetting(TEXT("MarkerSize"), (DWORD)(g_MarkerSize * 1000));
+	WriteIntSetting(TEXT("NameSize"), (DWORD)(g_NameSize * 1000));
+	WriteStringSetting(TEXT("CurrWorkDir"), s_CurrDataDir);
 
-	if (ERROR_SUCCESS == RegCreateKeyEx(HKEY_CURRENT_USER, DXAPP_KEY,
-		0, NULL, REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, NULL, &hkey, NULL))
-	{
-		// TODO: change as needed
+	WriteStringSetting(TEXT("SessionName"), SessionName);
+	WriteStringSetting(TEXT("PlayerName"), PlayerName);
+	WriteStringSetting(TEXT("HostName"), HostName);
+	WriteIntSetting(TEXT("PortNo"), PortNo);
 
-		// Write the window width/height.  This is just an example,
-		// of how to use DXUtil_Write*() functions.
-		DXUtil_WriteIntRegKey(hkey, TEXT("Width"), m_rcWindowClient.right);
-		DXUtil_WriteIntRegKey(hkey, TEXT("Height"), m_rcWindowClient.bottom);
-		DXUtil_WriteIntRegKey(hkey, TEXT("Sound"), SoundType);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowMeter"), ShowMeter);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowRegulation"), ShowRegulation);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowShadowFlag"), ShowShadowFlag);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowMessage"), ShowMessage);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowVariable"), ShowVariable);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowCowl"), ShowCowl);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowGhost"), ShowGhost);
-		DXUtil_WriteIntRegKey(hkey, TEXT("LimidFPS"), m_dLimidFPS);
-		DXUtil_WriteIntRegKey(hkey, TEXT("FastShadow"), FastShadow);
-		DXUtil_WriteIntRegKey(hkey, TEXT("TextureAlpha"), TextureAlpha);
-		DXUtil_WriteIntRegKey(hkey, TEXT("BackFaces"), BackFaces);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowShadowFlag"), ShowShadowFlag);
-		DXUtil_WriteIntRegKey(hkey, TEXT("ShowDustFlag"), ShowDustFlag);
-		DXUtil_WriteIntRegKey(hkey, TEXT("DitherFlag"), DitherFlag);
-		DWORD v = (DWORD)g_FarMax;
-		DXUtil_WriteIntRegKey(hkey, TEXT("FogLevel"), v);
-		v = (DWORD)(g_MarkerSize * 1000);
-		DXUtil_WriteIntRegKey(hkey, TEXT("MarkerSize"), v);
-		v = (DWORD)(g_NameSize * 1000);
-		DXUtil_WriteIntRegKey(hkey, TEXT("NameSize"), v);
-		DXUtil_WriteStringRegKey(hkey, TEXT("CurrWorkDir"), s_CurrDataDir);
-
-		DXUtil_WriteStringRegKey(hkey, TEXT("SessionName"), SessionName);
-		DXUtil_WriteStringRegKey(hkey, TEXT("PlayerName"), PlayerName);
-		DXUtil_WriteStringRegKey(hkey, TEXT("HostName"), HostName);
-		DXUtil_WriteIntRegKey(hkey, TEXT("PortNo"), PortNo);
-
-		RegCloseKey(hkey);
-	}
+	WriteIntSetting(TEXT("GraphicBoardType"), GraphicBoardType);
 }
 
 
@@ -9610,7 +9685,7 @@ HRESULT CMyD3DApplication::FinalCleanup()
 //    SAFE_DELETE( m_pBoundSound1 );
 //    SAFE_DELETE( m_pMusicManager );
 	for (i = 0;i < GTEXMAX;i++) SAFE_RELEASE(pMyTexture[i]);
-	// Write the settings to the registry
+	// Write the settings to the settings file
 	WriteSettings();
 	SetCurrentDirectory(s_AppDir);
 	if (hMidiOut) {
