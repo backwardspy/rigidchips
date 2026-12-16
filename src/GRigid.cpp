@@ -29,6 +29,7 @@ void MySrand(unsigned int seed)
 	myrandval = (long)seed;
 }
 int myrand();
+int DisplayRand();
 //***************************************************************
 //	剛体クラスメソッド
 //***************************************************************
@@ -1261,7 +1262,7 @@ void GRigid::DispJet(LPDIRECT3DDEVICE9 g_D3DDevice, D3DXMATRIX worldMatrix, CD3D
 			D3DXMatrixRotationX(&mat1, (FLOAT)M_PI);
 			D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
 		}
-		D3DXMatrixRotationY(&mat1, (FLOAT)(rand() % 100 * M_PI / 50.0));
+		D3DXMatrixRotationY(&mat1, (FLOAT)(DisplayRand() % 100 * M_PI / 50.0));
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
 		D3DXMatrixScaling(&mat1, (FLOAT)0.5, (FLOAT)f, (FLOAT)0.5);
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
@@ -1282,7 +1283,7 @@ void GRigid::DispJet(LPDIRECT3DDEVICE9 g_D3DDevice, D3DXMATRIX worldMatrix, CD3D
 		D3DXMatrixRotationY(&mat1, (FLOAT)(M_PI*Dir / 2.0));
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
 		double f = sqrt(fabs(ArmEnergy / 125000.0)); if (f > 2.5) f = 2.5;
-		D3DXMatrixRotationZ(&mat1, (FLOAT)(rand() % 100 * M_PI / 50.0));
+		D3DXMatrixRotationZ(&mat1, (FLOAT)(DisplayRand() % 100 * M_PI / 50.0));
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
 		D3DXMatrixScaling(&mat1, (FLOAT)(0.6*f), (FLOAT)(0.6*f), (FLOAT)f * 2);
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);

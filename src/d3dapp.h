@@ -63,6 +63,10 @@ protected:
 	bool              m_bFrameMoving;
 	bool              m_bSingleStep;
 	DWORD             m_dLimidFPS;
+	bool              m_bDrawOnly;         // If true, Render() draws a frame between two ticks
+	FLOAT             m_fTickAlpha;        // Where that frame is between the two ticks (0 to 1)
+	bool              m_bTickClockRunning;
+	double            m_fNextTickTime;     // Time of the next tick, in seconds
 	BOOL              m_bFocus;
 	BOOL              m_bReady;
 	BOOL              m_bHasFocus;
@@ -85,6 +89,7 @@ protected:
 	HRESULT UserSelectNewDevice();
 	void    Cleanup3DEnvironment();
 	HRESULT Render3DEnvironment();
+	HRESULT RenderUnlimited(FLOAT fAppTime, FLOAT fElapsedAppTime);
 	virtual HRESULT AdjustWindowForChange();
 	virtual void UpdateStats();
 
@@ -125,6 +130,7 @@ protected:
 	virtual HRESULT RestoreDeviceObjects() { return S_OK; }
 	virtual HRESULT FrameMove() { return S_OK; }
 	virtual HRESULT Render() { return S_OK; }
+	virtual int     GetTickRate() { return 30; }
 	virtual HRESULT InvalidateDeviceObjects() { return S_OK; }
 	virtual HRESULT DeleteDeviceObjects() { return S_OK; }
 	virtual HRESULT FinalCleanup() { return S_OK; }

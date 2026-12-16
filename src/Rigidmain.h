@@ -157,6 +157,7 @@ public:
 
 public:
 	HRESULT ViewSet();
+	void ApplyView(const GVector &eye, const GVector &ref, const GVector &up);
 	VOID    Pause(BOOL bPause);
 protected:
 	HRESULT LoadData(char *filename);
@@ -173,6 +174,9 @@ protected:
 	void RenderSky();
 	HRESULT Render();
 	HRESULT FrameMove();
+	int GetTickRate();
+	void DrawOnlyView();
+	void EndDrawOnlyView();
 	HRESULT FinalCleanup();
 	HRESULT ConfirmDevice(D3DCAPS9*, DWORD, D3DFORMAT);
 

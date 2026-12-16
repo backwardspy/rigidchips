@@ -48,6 +48,10 @@ CD3DApplication::CD3DApplication()
 	m_dwCreateFlags = 0;
 
 	m_dLimidFPS = 33L;
+	m_bDrawOnly = false;
+	m_fTickAlpha = 1.0f;
+	m_bTickClockRunning = false;
+	m_fNextTickTime = 0.0;
 	m_bFocus = FALSE;
 
 	m_bFrameMoving = true;
@@ -1419,6 +1423,10 @@ HRESULT CD3DApplication::Render3DEnvironment()
 	if ((0.0f == fElapsedAppTime) && m_bFrameMoving)
 		return S_OK;
 
+	if (m_dLimidFPS == 0)
+		return RenderUnlimited(fAppTime, fElapsedAppTime);
+	m_bTickClockRunning = false;
+
 	// FrameMove (animate) the scene
 	if (m_bFrameMoving || m_bSingleStep)
 	{
@@ -1440,6 +1448,67 @@ HRESULT CD3DApplication::Render3DEnvironment()
 	UpdateStats();
 
 	// Show the frame on the primary surface.
+	hr = m_pd3dDevice->Present(NULL, NULL, NULL, NULL);
+	if (D3DERR_DEVICELOST == hr)
+		m_bDeviceLost = true;
+
+	return S_OK;
+}
+
+
+
+
+//-----------------------------------------------------------------------------
+// Name: RenderUnlimited()
+// Desc: Runs the ticks at a fixed rate. Draws the frames as fast as possible,
+//       or at the frame cap. Each frame shows a position between the last
+//       two ticks.
+//-----------------------------------------------------------------------------
+HRESULT CD3DApplication::RenderUnlimited(FLOAT fAppTime, FLOAT fElapsedAppTime)
+{
+	HRESULT hr;
+	LARGE_INTEGER freq, count;
+	QueryPerformanceFrequency(&freq);
+	QueryPerformanceCounter(&count);
+	double now = (double)count.QuadPart / (double)freq.QuadPart;
+	double tickLength = 1.0 / GetTickRate();
+
+	// After a long stop, do not run the missed ticks. The game is slower for that time.
+	if (!m_bTickClockRunning || now - m_fNextTickTime > 3.0 * tickLength)
+	{
+		m_fNextTickTime = now;
+		m_bTickClockRunning = true;
+	}
+
+	if ((m_bFrameMoving || m_bSingleStep) && now >= m_fNextTickTime)
+	{
+		m_fNextTickTime += tickLength;
+		m_fTime = fAppTime;
+		m_fElapsedTime = fElapsedAppTime;
+		if (FAILED(hr = FrameMove()))
+			return hr;
+		m_bSingleStep = false;
+
+		// Render() also does a part of the tick, for example the scripts.
+		// We do not show this frame.
+		m_bDrawOnly = false;
+		if (FAILED(hr = Render()))
+			return hr;
+
+		// m_fFPS counts the ticks, because the scripts and the other players use this value.
+		UpdateStats();
+	}
+
+	double alpha = 1.0 - (m_fNextTickTime - now) / tickLength;
+	if (alpha < 0.0) alpha = 0.0;
+	if (alpha > 1.0) alpha = 1.0;
+	m_fTickAlpha = (FLOAT)alpha;
+	m_bDrawOnly = true;
+	hr = Render();
+	m_bDrawOnly = false;
+	if (FAILED(hr))
+		return hr;
+
 	hr = m_pd3dDevice->Present(NULL, NULL, NULL, NULL);
 	if (D3DERR_DEVICELOST == hr)
 		m_bDeviceLost = true;

@@ -1287,12 +1287,48 @@ void Text3Dm(CD3DFont*font, D3DXMATRIX &m, char *str, DWORD col) {
 	font->Render3DText(str, D3DFONT_CENTERED);
 }
 
+// These values are for the frames that we draw between two ticks.
+bool g_DrawOnly = false;
+static bool s_InterpBreak = true;
+
+// Frames between ticks must not change the rand() sequence that the game uses.
+int DisplayRand()
+{
+	static unsigned int seed = 1;
+	if (!g_DrawOnly) return rand();
+	seed = seed * 214013u + 2531011u;
+	return (int)((seed >> 16) & 0x7fff);
+}
+
+// This list keeps the lines that the scripts draw in a tick.
+// The frames between ticks draw these lines again.
+struct ScriptLine {
+	bool is2D;
+	GFloat v[6];
+	unsigned int col;
+};
+const int SCRIPT_LINE_MAX = 16384;
+static ScriptLine s_ScriptLines[SCRIPT_LINE_MAX];
+static int s_ScriptLineCount = 0;
+static bool s_RecordLines = false;
+
+static void RecordScriptLine(bool is2D, GFloat x0, GFloat y0, GFloat z0, GFloat x1, GFloat y1, GFloat z1, unsigned int col)
+{
+	if (s_ScriptLineCount >= SCRIPT_LINE_MAX) return;
+	ScriptLine &line = s_ScriptLines[s_ScriptLineCount++];
+	line.is2D = is2D;
+	line.v[0] = x0; line.v[1] = y0; line.v[2] = z0;
+	line.v[3] = x1; line.v[4] = y1; line.v[5] = z1;
+	line.col = col;
+}
+
 #define line2dVertexMax 2048 //奇数が始点 偶数が終点の線
 D3DPOINTVERTEX line2dVertexTable[line2dVertexMax]; //頂点ﾊﾞｯﾌｧ 埋まったら描画
 int line2dVertexTable_n = 0;
 
 void Line2D(GFloat x0, GFloat y0, GFloat x1, GFloat y1, int col)
 {
+	if (s_RecordLines) RecordScriptLine(true, x0, y0, 0, x1, y1, 0, (unsigned int)col);
 	float t;
 	if (ViewType == 7) t = (float)tan(CCDZoom*M_PI / 360.0);
 	else t = (float)tan(Zoom*M_PI / 360.0);
@@ -1343,6 +1379,7 @@ int line3dVertexTable_n = 0;
 
 void Line(GVector &p1, GVector &p2, unsigned int col)
 {
+	if (s_RecordLines) RecordScriptLine(false, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, col);
 
 	line3dVertexTable[line3dVertexTable_n] = { (float)p1.x,(float)p1.y,(float)p1.z,col | 0xff000000 };
 	line3dVertexTable[line3dVertexTable_n + 1] = { (float)p2.x,(float)p2.y,(float)p2.z,col | 0xff000000 };
@@ -2542,7 +2579,7 @@ void GWorld::DispNetJet(int type, GMatrix tm, float f, int dir)
 			(FLOAT)tm.elem[2][0], (FLOAT)tm.elem[2][1], (FLOAT)tm.elem[2][2], (FLOAT)tm.elem[2][3],
 			(FLOAT)tm.elem[3][0], (FLOAT)tm.elem[3][1], (FLOAT)tm.elem[3][2], (FLOAT)tm.elem[3][3]);
 		D3DXMatrixIdentity(&mat1);
-		D3DXMatrixRotationY(&mat1, (FLOAT)(rand() % 100 * M_PI / 50.0));
+		D3DXMatrixRotationY(&mat1, (FLOAT)(DisplayRand() % 100 * M_PI / 50.0));
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
 		D3DXMatrixScaling(&mat1, (FLOAT)0.5, (FLOAT)f, (FLOAT)0.5);
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
@@ -2561,7 +2598,7 @@ void GWorld::DispNetJet(int type, GMatrix tm, float f, int dir)
 		D3DXMatrixIdentity(&mat1);
 		D3DXMatrixRotationY(&mat1, (FLOAT)(M_PI*dir / 2.0));
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
-		D3DXMatrixRotationZ(&mat1, (FLOAT)(rand() % 100 * M_PI / 50.0));
+		D3DXMatrixRotationZ(&mat1, (FLOAT)(DisplayRand() % 100 * M_PI / 50.0));
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
 		D3DXMatrixScaling(&mat1, (FLOAT)((CHIPSIZE / 2.0f)*f), (FLOAT)((CHIPSIZE / 2.0f)*f), (FLOAT)f * 2);
 		D3DXMatrixMultiply(&matLocal, &mat1, &matLocal);
@@ -4545,6 +4582,7 @@ HRESULT CMyD3DApplication::RestoreDeviceObjects()
 
 HRESULT CMyD3DApplication::ResetChips(float x, float z, float a)
 {
+	s_InterpBreak = true;
 	KeyRecordMax = 0;
 	KeyRecordCount = 0;
 	waitCount = 0;
@@ -4584,6 +4622,7 @@ HRESULT CMyD3DApplication::ResetChips(float x, float z, float a)
 }
 HRESULT CMyD3DApplication::ResetChips(float y, float a)
 {
+	s_InterpBreak = true;
 	KeyRecordMax = 0;
 	KeyRecordCount = 0;
 	waitCount = 0;
@@ -4612,6 +4651,7 @@ HRESULT CMyD3DApplication::ResetChips(float y, float a)
 }
 HRESULT CMyD3DApplication::InitChips(float a, int hereFlag)
 {
+	s_InterpBreak = true;
 	KeyRecordMax = 0;
 	KeyRecordCount = 0;
 	LastBye = 0;
@@ -6288,6 +6328,183 @@ HRESULT CMyD3DApplication::_update_system_input()
 	return S_OK;
 }
 //-----------------------------------------------------------------------------
+// These functions are for the frames between ticks when the frame limiter is
+// off. Each frame shows the chips and the camera between their positions at
+// the start and the end of the last tick.
+//-----------------------------------------------------------------------------
+struct TickPose {
+	GRigid *rigid;
+	GMatrix tm;
+	GVector x;
+};
+static TickPose s_PrevPoses[GCHIPMAX + GOBJMAX];
+static TickPose s_RealPoses[GCHIPMAX + GOBJMAX];
+static int s_PrevPoseCount = 0;
+static int s_PrevChipCount = 0;
+static int s_RealPoseCount = 0;
+static GVector s_CameraPrev[3];
+static GVector s_CameraCurrent[3];
+static int s_CameraViewType = 0;
+static bool s_CameraValid = false;
+static D3DXMATRIX s_SavedMatView;
+static GVector s_SavedEyePos2;
+
+// We do not interpolate a chip that moves more than this distance in one tick.
+const GFloat INTERPOLATION_MAX_JUMP = 100.0f;
+
+static int TickPoseCount()
+{
+	return g_World->getChipCount() + g_World->ObjectCount;
+}
+
+static GRigid *TickPoseRigid(int n)
+{
+	int chips = g_World->getChipCount();
+	if (n < chips) return g_World->Rigid[n];
+	return g_World->Object[n - chips];
+}
+
+static D3DXMATRIX ToD3DMatrix(const GMatrix &m)
+{
+	D3DXMATRIX d;
+	for (int i = 0; i < 4; i++) {
+		for (int j = 0; j < 4; j++) d.m[i][j] = (FLOAT)m.elem[i][j];
+	}
+	return d;
+}
+
+// Keep the pose of each chip and object at the start of a tick.
+static void SaveTickPoses()
+{
+	int count = TickPoseCount();
+	for (int n = 0; n < count; n++) {
+		GRigid *rigid = TickPoseRigid(n);
+		s_PrevPoses[n].rigid = rigid;
+		if (rigid == NULL) continue;
+		s_PrevPoses[n].tm = rigid->TM;
+		s_PrevPoses[n].x = rigid->X;
+	}
+	s_PrevPoseCount = count;
+	s_PrevChipCount = g_World->getChipCount();
+	s_InterpBreak = false;
+}
+
+// Move each chip and object to its interpolated pose. RestoreTickPoses() restores the real pose.
+static void ApplyTickPoses(GFloat alpha)
+{
+	s_RealPoseCount = 0;
+	if (s_InterpBreak || alpha >= 1.0f) return;
+	int count = TickPoseCount();
+	if (count != s_PrevPoseCount || g_World->getChipCount() != s_PrevChipCount) return;
+	for (int n = 0; n < count; n++) {
+		GRigid *rigid = TickPoseRigid(n);
+		TickPose &real = s_RealPoses[n];
+		const TickPose &prev = s_PrevPoses[n];
+		real.rigid = rigid;
+		if (rigid == NULL) continue;
+		real.tm = rigid->TM;
+		real.x = rigid->X;
+		if (prev.rigid != rigid || (real.x - prev.x).abs() > INTERPOLATION_MAX_JUMP) continue;
+
+		D3DXMATRIX m0 = ToD3DMatrix(prev.tm);
+		D3DXMATRIX m1 = ToD3DMatrix(real.tm);
+		D3DXQUATERNION q0, q1, q;
+		D3DXQuaternionRotationMatrix(&q0, &m0);
+		D3DXQuaternionRotationMatrix(&q1, &m1);
+		// Use the shorter arc between the two rotations.
+		if (D3DXQuaternionDot(&q0, &q1) < 0.0f) q1 = -q1;
+		D3DXQuaternionSlerp(&q, &q0, &q1, (FLOAT)alpha);
+		D3DXMATRIX m;
+		D3DXMatrixRotationQuaternion(&m, &q);
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) rigid->TM.elem[i][j] = (GFloat)m.m[i][j];
+			rigid->TM.elem[3][i] = prev.tm.elem[3][i] + (real.tm.elem[3][i] - prev.tm.elem[3][i]) * alpha;
+		}
+		rigid->X = prev.x + (real.x - prev.x) * alpha;
+	}
+	s_RealPoseCount = count;
+}
+
+static void RestoreTickPoses()
+{
+	for (int n = 0; n < s_RealPoseCount; n++) {
+		GRigid *rigid = s_RealPoses[n].rigid;
+		if (rigid == NULL) continue;
+		rigid->TM = s_RealPoses[n].tm;
+		rigid->X = s_RealPoses[n].x;
+	}
+	s_RealPoseCount = 0;
+}
+
+// Keep the camera at the end of a tick. If the view type changes or the chips
+// reset, the camera moves directly to the new position.
+static void SaveTickCamera()
+{
+	GVector current[3] = { EyePos2, RefPos, UpVec };
+	bool cut = s_InterpBreak || !s_CameraValid || s_CameraViewType != ViewType;
+	for (int k = 0; k < 3; k++) {
+		s_CameraPrev[k] = cut ? current[k] : s_CameraCurrent[k];
+		s_CameraCurrent[k] = current[k];
+	}
+	s_CameraViewType = ViewType;
+	s_CameraValid = true;
+}
+
+static void BeginLineRecording()
+{
+	s_ScriptLineCount = 0;
+	s_RecordLines = true;
+}
+
+static void EndLineRecording()
+{
+	s_RecordLines = false;
+}
+
+static void ReplayScriptLines()
+{
+	for (int i = 0; i < s_ScriptLineCount; i++) {
+		const ScriptLine &line = s_ScriptLines[i];
+		if (line.is2D) {
+			Line2D(line.v[0], line.v[1], line.v[3], line.v[4], (int)line.col);
+		}
+		else {
+			GVector p1(line.v[0], line.v[1], line.v[2]);
+			GVector p2(line.v[3], line.v[4], line.v[5]);
+			Line(p1, p2, line.col);
+		}
+	}
+}
+
+int CMyD3DApplication::GetTickRate()
+{
+	return s_LimitFPS;
+}
+
+// Set the camera for a frame between two ticks. Then draw the script lines of
+// the last tick again.
+void CMyD3DApplication::DrawOnlyView()
+{
+	GVector view[3] = { EyePos2, RefPos, UpVec };
+	if (s_CameraValid) {
+		for (int k = 0; k < 3; k++) {
+			view[k] = s_CameraPrev[k] + (s_CameraCurrent[k] - s_CameraPrev[k]) * m_fTickAlpha;
+		}
+	}
+	s_SavedMatView = GMatView;
+	s_SavedEyePos2 = EyePos2;
+	EyePos2 = view[0];
+	ApplyView(view[0], view[1], view[2]);
+	ReplayScriptLines();
+}
+
+void CMyD3DApplication::EndDrawOnlyView()
+{
+	RestoreTickPoses();
+	GMatView = s_SavedMatView;
+	EyePos2 = s_SavedEyePos2;
+}
+//-----------------------------------------------------------------------------
 // Name: FrameMove()
 // Desc: Called once per frame, the call is the entry point for animating
 //       the scene.
@@ -6295,6 +6512,7 @@ HRESULT CMyD3DApplication::_update_system_input()
 HRESULT CMyD3DApplication::FrameMove()
 {
 	HRESULT hr;
+	SaveTickPoses();
 	DWORD t = timeGetTime();
 	frameElapsedTime = t - frameGetTime;
 	frameGetTime = t;
@@ -6508,6 +6726,13 @@ HRESULT CMyD3DApplication::ViewSet() {
 	//   m_pd3dDevice->SetLight( 1, &light1 );
 
 
+	ApplyView(eye, RefPos, UpVec);
+
+	return S_OK;
+}
+
+void CMyD3DApplication::ApplyView(const GVector &eye, const GVector &ref, const GVector &up)
+{
 	// Set the projection matrix
 	D3DXMATRIX matProj;
 	FLOAT fAspect = ((FLOAT)m_d3dsdBackBuffer.Width) / m_d3dsdBackBuffer.Height;
@@ -6517,8 +6742,8 @@ HRESULT CMyD3DApplication::ViewSet() {
 
 
 	D3DXVECTOR3 vFromPt = D3DXVECTOR3((FLOAT)eye.x, (FLOAT)eye.y, (FLOAT)eye.z);
-	D3DXVECTOR3 vLookatPt = D3DXVECTOR3((FLOAT)RefPos.x, (FLOAT)RefPos.y, (FLOAT)RefPos.z);
-	D3DXVECTOR3 vUpVec = D3DXVECTOR3((FLOAT)UpVec.x, (FLOAT)UpVec.y, (FLOAT)UpVec.z);
+	D3DXVECTOR3 vLookatPt = D3DXVECTOR3((FLOAT)ref.x, (FLOAT)ref.y, (FLOAT)ref.z);
+	D3DXVECTOR3 vUpVec = D3DXVECTOR3((FLOAT)up.x, (FLOAT)up.y, (FLOAT)up.z);
 	D3DXMatrixLookAtLH(&GMatView, &vFromPt, &vLookatPt, &vUpVec);
 
 	// Update the world state according to user input
@@ -6528,8 +6753,6 @@ HRESULT CMyD3DApplication::ViewSet() {
 	m_pd3dDevice->SetTransform(D3DTS_VIEW, &GMatView);
 
 	RenderSky();
-
-	return S_OK;
 }
 
 
@@ -6934,6 +7157,7 @@ HRESULT CMyD3DApplication::Render()
 	static int viewFlag = 0;
 
 	ViewUpdate = 1;
+	g_DrawOnly = m_bDrawOnly;
 
 	//	D3DXMATRIX mat;
 	//    D3DXMatrixIdentity( &mat );
@@ -6948,30 +7172,38 @@ HRESULT CMyD3DApplication::Render()
 	m_pd3dDevice->SetRenderState(D3DRS_DITHERENABLE, DitherFlag);
 	if (SUCCEEDED(m_pd3dDevice->BeginScene()))
 	{
-		//スクリプトの呼び出し
-		// TODO: update world
-		s_FPS = m_fFPS;
-		g_MyPlayerData.base_fps = (s_LimitFPS << 16) + (int)(m_fFPS + 0.5);
-		s_ScreenWidth = m_d3dsdBackBuffer.Width;
-		s_ScreenHeight = m_d3dsdBackBuffer.Height;
-		if (CallModeChange && g_SystemLua != NULL && (g_World->B26Bullet || g_DPlay->GetNumPlayers() == 0)) {
-			luaSystemRun("OnMode");
-			CallModeChange = 0;
+		if (m_bDrawOnly) {
+			DrawOnlyView();
 		}
-		//変数の値がここでさらに更新される。
-		if (g_SystemLua != NULL && (g_World->B26Bullet || g_DPlay->GetNumPlayers() == 0)) luaSystemRun("OnFrame");
-		for (i = 0;i < GVALMAX;i++) {
-			g_ValList[i].Updated = false;
-		}
-		Line(GVector(0, 0, 0), GVector(0, 0, 0), 0xff000000); //Lineﾊﾞｯﾌｧ強制描画 ｼﾅﾘｵ分
-		Line2D(0, 0, 0, 0, 0xff000000); //Lineﾊﾞｯﾌｧ強制描画
-		if (ViewUpdate)	ViewSet();
-		if (g_World->Stop == false && g_World->NetStop == false) {
-			for (i = 0;i < GOUTPUTMAX;i++) ScriptOutput[i][0] = '\0';
-			if (ScriptFlag && waitCount <= 0) {
-				if (ScriptType == 1 && g_ScriptLua != NULL) luaScriptRun(g_ScriptLua, "OnFrame");
-				else if (ScriptType == 0) RunScript();
+		else {
+			BeginLineRecording();
+			//スクリプトの呼び出し
+			// TODO: update world
+			s_FPS = m_fFPS;
+			g_MyPlayerData.base_fps = (s_LimitFPS << 16) + (int)(m_fFPS + 0.5);
+			s_ScreenWidth = m_d3dsdBackBuffer.Width;
+			s_ScreenHeight = m_d3dsdBackBuffer.Height;
+			if (CallModeChange && g_SystemLua != NULL && (g_World->B26Bullet || g_DPlay->GetNumPlayers() == 0)) {
+				luaSystemRun("OnMode");
+				CallModeChange = 0;
 			}
+			//変数の値がここでさらに更新される。
+			if (g_SystemLua != NULL && (g_World->B26Bullet || g_DPlay->GetNumPlayers() == 0)) luaSystemRun("OnFrame");
+			for (i = 0;i < GVALMAX;i++) {
+				g_ValList[i].Updated = false;
+			}
+			Line(GVector(0, 0, 0), GVector(0, 0, 0), 0xff000000); //Lineﾊﾞｯﾌｧ強制描画 ｼﾅﾘｵ分
+			Line2D(0, 0, 0, 0, 0xff000000); //Lineﾊﾞｯﾌｧ強制描画
+			if (ViewUpdate)	ViewSet();
+			if (g_World->Stop == false && g_World->NetStop == false) {
+				for (i = 0;i < GOUTPUTMAX;i++) ScriptOutput[i][0] = '\0';
+				if (ScriptFlag && waitCount <= 0) {
+					if (ScriptType == 1 && g_ScriptLua != NULL) luaScriptRun(g_ScriptLua, "OnFrame");
+					else if (ScriptType == 0) RunScript();
+				}
+			}
+			EndLineRecording();
+			SaveTickCamera();
 		}
 
 		if (viewFlag == 0 && ViewType < 0) {
@@ -6989,6 +7221,7 @@ HRESULT CMyD3DApplication::Render()
 			CheckMenuItem(hMenu, IDM_CHANGEVIEWX, MF_CHECKED);
 			viewFlag = 1;
 		}
+		if (m_bDrawOnly) ApplyTickPoses(m_fTickAlpha);
 		// Restore the render states
 		m_pd3dDevice->SetRenderState(D3DRS_ZENABLE, TRUE);
 		m_pd3dDevice->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
@@ -7132,7 +7365,7 @@ HRESULT CMyD3DApplication::Render()
 					}
 				}
 			}
-			count++;
+			if (!m_bDrawOnly) count++;
 		}
 		g_D3DDevice->SetRenderState(D3DRS_LIGHTING, TRUE);
 		g_World->DispJet(g_D3DDevice, GMatWorld, m_pXMesh[31], m_pXMesh[11], JetFlag);
@@ -7215,8 +7448,10 @@ HRESULT CMyD3DApplication::Render()
 		int k = 0;
 		//砂塵の表示
 		m_pd3dDevice->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);  //DESTの設定
-		soundCount--;
-		if (soundCount < 0) soundCount = 0;
+		if (!m_bDrawOnly) {
+			soundCount--;
+			if (soundCount < 0) soundCount = 0;
+		}
 		if (ShowDustFlag) {
 			//			m_pd3dDevice->SetTransform( D3DTS_WORLD, &mat );
 			double noiseMax = 0.6f;
@@ -7240,7 +7475,7 @@ HRESULT CMyD3DApplication::Render()
 					if (k >= GPARTMAX) break;
 				}
 			}
-			if (hMidiOut != NULL && SoundType == 1) {
+			if (hMidiOut != NULL && SoundType == 1 && !m_bDrawOnly) {
 				long msg;
 				static int preSoundValue = 0;
 				if (nFlag) {
@@ -7515,6 +7750,7 @@ HRESULT CMyD3DApplication::Render()
 
 
 		// メーターの表示
+		if (m_bDrawOnly) EndDrawOnlyView();
 		D3DVIEWPORT9 viewData = { (DWORD)0, (DWORD)0, (DWORD)w, (DWORD)h, 0.0f, 1.0f };
 		D3DVIEWPORT9 viewData1 = { (DWORD)(w - 128 - 94 - 94 - 79), (DWORD)(h - 71), 64, 64, 0.0f, 1.0f };
 		D3DVIEWPORT9 viewData2 = { (DWORD)(w - 128 - 94 - 94 - 94 - 79), (DWORD)(h - 71), 64, 64, 0.0f, 1.0f };
@@ -7616,7 +7852,7 @@ HRESULT CMyD3DApplication::Render()
 						ZBuffer->Release();
 						}
 					*/
-					{	//バックバッファからの色情報読み込み
+					if (!m_bDrawOnly) {	//バックバッファからの色情報読み込み
 						D3DLOCKED_RECT Lock;
 						LPDIRECT3DSURFACE9 backBuffer;
 						float widthRatio = 1.0f;
@@ -7770,7 +8006,7 @@ HRESULT CMyD3DApplication::Render()
 		pos.y = h - 117.0f;
 		pSprite->Draw(pMyTexture[0], NULL, NULL, &pos, 0x99ffffff);
 		float d = -(float)g_Chip[0]->V.abs()*3.6f*270.0f / 450.0f;
-		ave1 = ave1*0.8f + (-g_Chip[0]->W.y)*15.0f*0.2f;
+		if (!m_bDrawOnly) ave1 = ave1*0.8f + (-g_Chip[0]->W.y)*15.0f*0.2f;
 		float d2 = ave1 + 180.0f;
 		// 針の影2
 		pos.x = w - 128 + 32.0f + 2.0f;
@@ -8251,7 +8487,10 @@ HRESULT CMyD3DApplication::Render()
 		pos.y = h - 71;
 		pSprite->Draw(pMyTexture[20], NULL, NULL, &pos, 0x99ffffff);
 	}
-	if (ShowTitle) {
+	if (m_bDrawOnly) {
+		// The title fades one step for each tick.
+	}
+	else if (ShowTitle) {
 		if (TitleAlpha <= 0xeeffffff) TitleAlpha += 0x11000000;
 	}
 	else {
