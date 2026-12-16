@@ -5133,14 +5133,28 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 		m_UserInput.bDoConfigureInput = FALSE;
 
 		// In fullscreen mode, the game can hide the dialog.
-		// For this reason, the dialog opens only in windowed mode.
-		if (m_bWindowed)
+		// For this reason, change to windowed mode while the dialog is open.
+		this->Pause(TRUE);
+		int win = m_bWindowed;
+		if (m_bWindowed == FALSE)
 		{
-			this->Pause(TRUE);
-			InvalidateRect(g_hWnd, NULL, NULL);
-			InputDialog_Show(m_hWnd, m_pInputDeviceManager, s_SettingsFile);
-			Pause(FALSE);
+			if (FAILED(ToggleFullscreen()))
+			{
+				DisplayErrorMsg(D3DAPPERR_RESIZEFAILED, MSGERR_APPMUSTEXIT);
+				return -1;
+			}
 		}
+		InvalidateRect(g_hWnd, NULL, NULL);
+		InputDialog_Show(m_hWnd, m_pInputDeviceManager, s_SettingsFile);
+		if (win == FALSE)
+		{
+			if (FAILED(ToggleFullscreen()))
+			{
+				DisplayErrorMsg(D3DAPPERR_RESIZEFAILED, MSGERR_APPMUSTEXIT);
+			}
+			Resize3DEnvironment();
+		}
+		Pause(FALSE);
 	}
 
 	if (m_UserInput.bDoConfigureDisplay)
