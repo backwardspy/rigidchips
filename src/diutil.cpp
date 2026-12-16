@@ -240,7 +240,7 @@ BOOL CALLBACK EnumSuitableDevicesCB(LPCDIDEVICEINSTANCE pdidi,
 // Desc: Set the action format to the provided DIACTIONFORMAT structure, and
 //       destroy and recreate device list if flagged
 //-----------------------------------------------------------------------------
-HRESULT CInputDeviceManager::SetActionFormat(DIACTIONFORMAT& diaf, BOOL bReenumerate)
+HRESULT CInputDeviceManager::SetActionFormat(const DIACTIONFORMAT& diaf, BOOL bReenumerate)
 {
 	HRESULT hr = S_OK;
 

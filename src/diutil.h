@@ -42,7 +42,6 @@ private:
 	LPDIMAPCALLBACK      m_MapCallback;
 	LPVOID               m_MapCallbackParam;
 
-	DWORD GetProductOrdinal(DWORD dwIndex);
 	HRESULT BuildAndSetActionMap(DWORD dwIndex);
 
 public:
@@ -51,12 +50,13 @@ public:
 	HRESULT GetDevices(DeviceInfo** ppDeviceInfo, DWORD* pdwNumDevices);
 	const DIACTIONFORMAT& GetActionFormat() const { return m_diaf; }
 	HRESULT BuildActionMap(DWORD dwIndex, DIACTIONFORMAT* pdiaf);
+	DWORD GetProductOrdinal(DWORD dwIndex);
 	HRESULT ConfigureDevices(HWND hWnd, IUnknown* pSurface, VOID* pCallback, DWORD dwFlags, LPVOID pvCBParam);
 	VOID UnacquireDevices();
 	VOID SetFocus(HWND hWnd);
 
 	// Construction
-	HRESULT SetActionFormat(DIACTIONFORMAT& diaf, BOOL bReenumerate);
+	HRESULT SetActionFormat(const DIACTIONFORMAT& diaf, BOOL bReenumerate);
 	HRESULT Create(HWND hWnd, TCHAR* strUserName, DIACTIONFORMAT& diaf, LPDIMANAGERCALLBACK AddDeviceCallback, LPVOID pCallbackParam,
 		LPDIMAPCALLBACK MapCallback = NULL, LPVOID pMapCallbackParam = NULL);
 

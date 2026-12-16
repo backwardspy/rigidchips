@@ -10,6 +10,7 @@
 class CInputDeviceManager;
 
 // Show the input mapping dialog. The function returns when the user closes the dialog.
-void InputDialog_Show(HWND hWndParent, CInputDeviceManager* pManager);
+// strSettingsFile is the path of the settings file that keeps the user mappings.
+void InputDialog_Show(HWND hWndParent, CInputDeviceManager* pManager, LPCTSTR strSettingsFile);
 
 #endif

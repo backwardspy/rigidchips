@@ -14,11 +14,13 @@
 #include <commctrl.h>
 #include "resource.h"
 #include "diutil.h"
+#include "InputMap.h"
 #include "InputDialog.h"
 
 struct InputDialogState
 {
 	CInputDeviceManager* pManager;
+	LPCTSTR strSettingsFile;
 
 	// The dialog builds the action maps in this copy of the action format.
 	// The copy has its own actions, so the devices do not change.
@@ -66,16 +68,7 @@ static void FillDeviceList(HWND hDlg, InputDialogState* pState)
 
 		// Two devices of the same product have the same name.
 		// Add a number to the name of the second device and the devices after it.
-		DWORD dwOrdinal = 1;
-		for (DWORD j = 0; j < i; j++) {
-			DIDEVICEINSTANCE other;
-			ZeroMemory(&other, sizeof(other));
-			other.dwSize = sizeof(other);
-			if (SUCCEEDED(pDeviceInfos[j].pdidDevice->GetDeviceInfo(&other)) &&
-				IsEqualGUID(other.guidProduct, didi.guidProduct))
-				dwOrdinal++;
-		}
-
+		const DWORD dwOrdinal = pState->pManager->GetProductOrdinal(i);
 		TCHAR strName[MAX_PATH + 16];
 		if (dwOrdinal > 1)
 			_sntprintf_s(strName, MAX_PATH + 16, _TRUNCATE, TEXT("%s (%lu)"), didi.tszInstanceName, dwOrdinal);
@@ -90,27 +83,43 @@ static void FillDeviceList(HWND hDlg, InputDialogState* pState)
 	SendMessage(hCombo, CB_SETCURSEL, 0, 0);
 }
 
-static void FillActionList(HWND hDlg, InputDialogState* pState)
+// Get the device that the user selected in the device list.
+// The function returns FALSE if the device list has no selection.
+static BOOL GetSelectedDevice(HWND hDlg, InputDialogState* pState, DWORD* pdwIndex,
+	LPDIRECTINPUTDEVICE8* ppdidDevice, DIDEVICEINSTANCE* pdidi)
 {
-	HWND hList = GetDlgItem(hDlg, IDC_INPUTMAP_ACTIONS);
-	ListView_DeleteAllItems(hList);
-
 	HWND hCombo = GetDlgItem(hDlg, IDC_INPUTMAP_DEVICE);
 	const LRESULT sel = SendMessage(hCombo, CB_GETCURSEL, 0, 0);
 	if (sel < 0)
-		return;
+		return FALSE;
 	const DWORD dwIndex = (DWORD)SendMessage(hCombo, CB_GETITEMDATA, sel, 0);
 
 	CInputDeviceManager::DeviceInfo* pDeviceInfos;
 	DWORD dwNumDevices;
 	if (FAILED(pState->pManager->GetDevices(&pDeviceInfos, &dwNumDevices)) || dwIndex >= dwNumDevices)
-		return;
-	LPDIRECTINPUTDEVICE8 pdidDevice = pDeviceInfos[dwIndex].pdidDevice;
+		return FALSE;
 
+	ZeroMemory(pdidi, sizeof(*pdidi));
+	pdidi->dwSize = sizeof(*pdidi);
+	if (FAILED(pDeviceInfos[dwIndex].pdidDevice->GetDeviceInfo(pdidi)))
+		return FALSE;
+
+	*pdwIndex = dwIndex;
+	*ppdidDevice = pDeviceInfos[dwIndex].pdidDevice;
+	return TRUE;
+}
+
+static void FillActionList(HWND hDlg, InputDialogState* pState)
+{
+	HWND hList = GetDlgItem(hDlg, IDC_INPUTMAP_ACTIONS);
+	ListView_DeleteAllItems(hList);
+
+	DWORD dwIndex;
+	LPDIRECTINPUTDEVICE8 pdidDevice;
 	DIDEVICEINSTANCE didi;
-	ZeroMemory(&didi, sizeof(didi));
-	didi.dwSize = sizeof(didi);
-	if (FAILED(pdidDevice->GetDeviceInfo(&didi)))
+	const BOOL bDevice = GetSelectedDevice(hDlg, pState, &dwIndex, &pdidDevice, &didi);
+	EnableWindow(GetDlgItem(hDlg, IDC_INPUTMAP_RESET), bDevice);
+	if (!bDevice)
 		return;
 
 	// Start from the action format that the game uses.
@@ -143,6 +152,33 @@ static void FillActionList(HWND hDlg, InputDialogState* pState)
 	}
 }
 
+// Remove the user mappings of the selected device from the settings file.
+// Then apply the default mappings to the device.
+static void ResetDevice(HWND hDlg, InputDialogState* pState)
+{
+	DWORD dwIndex;
+	LPDIRECTINPUTDEVICE8 pdidDevice;
+	DIDEVICEINSTANCE didi;
+	if (!GetSelectedDevice(hDlg, pState, &dwIndex, &pdidDevice, &didi))
+		return;
+
+	TCHAR strMessage[MAX_PATH + 64];
+	_sntprintf_s(strMessage, MAX_PATH + 64, _TRUNCATE,
+		TEXT("Reset all controls for %s to the defaults?"), didi.tszInstanceName);
+	if (MessageBox(hDlg, strMessage, TEXT("Configure Input"), MB_YESNO | MB_ICONQUESTION) != IDYES)
+		return;
+
+	TCHAR strSection[80];
+	InputMap_GetSection(&didi, pState->pManager->GetProductOrdinal(dwIndex), strSection, 80);
+	WritePrivateProfileString(strSection, NULL, NULL, pState->strSettingsFile);
+
+	// Build the action maps again and set them on the devices.
+	// The devices stay in the device list, so the device list in the dialog stays correct.
+	pState->pManager->SetActionFormat(pState->pManager->GetActionFormat(), FALSE);
+
+	FillActionList(hDlg, pState);
+}
+
 static INT_PTR CALLBACK InputDialogProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	InputDialogState* pState = (InputDialogState*)GetWindowLongPtr(hDlg, DWLP_USER);
@@ -163,6 +199,11 @@ static INT_PTR CALLBACK InputDialogProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
 				FillActionList(hDlg, pState);
 			return TRUE;
 
+		case IDC_INPUTMAP_RESET:
+			if (pState)
+				ResetDevice(hDlg, pState);
+			return TRUE;
+
 		case IDOK:
 		case IDCANCEL:
 			EndDialog(hDlg, LOWORD(wParam));
@@ -173,9 +214,9 @@ static INT_PTR CALLBACK InputDialogProc(HWND hDlg, UINT msg, WPARAM wParam, LPAR
 	return FALSE;
 }
 
-void InputDialog_Show(HWND hWndParent, CInputDeviceManager* pManager)
+void InputDialog_Show(HWND hWndParent, CInputDeviceManager* pManager, LPCTSTR strSettingsFile)
 {
-	if (!pManager)
+	if (!pManager || !strSettingsFile)
 		return;
 
 	INITCOMMONCONTROLSEX icc;
@@ -185,6 +226,7 @@ void InputDialog_Show(HWND hWndParent, CInputDeviceManager* pManager)
 
 	InputDialogState state;
 	state.pManager = pManager;
+	state.strSettingsFile = strSettingsFile;
 	state.diaf = pManager->GetActionFormat();
 	state.rgAction = new DIACTION[state.diaf.dwNumActions];
 	state.diaf.rgoAction = state.rgAction;
