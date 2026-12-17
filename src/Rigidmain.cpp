@@ -6801,7 +6801,51 @@ void CMyD3DApplication::ClearInput(UserInput* pUserInput)
 		pUserInput->bButton[i] = FALSE;
 		pUserInput->bButtonOneShot[i] = FALSE;
 	}
-}void CMyD3DApplication::DummyInput(UserInput* pUserInput)
+}
+
+//-----------------------------------------------------------------------------
+// Name: ReleaseDeviceInput()
+// Desc: Releases the axes and buttons of a device that the game cannot read.
+//-----------------------------------------------------------------------------
+static void ReleaseDeviceInput(InputDeviceState* pState, UserInput* pUserInput)
+{
+	// The game cannot read the device. Possible causes: the player
+	// disconnected the device, or the window does not have focus.
+	// Release each button that the device holds. Set the axes of the
+	// device to zero. The loop in UpdateInput that combines the devices
+	// sets the axes again from the other devices.
+	if (pState == NULL)
+		return;
+
+	if (pState->fAxisRotateUD != 0.0f) pUserInput->fAxisRotateUD = 0.0f;
+	if (pState->fAxisRotateLR != 0.0f) pUserInput->fAxisRotateLR = 0.0f;
+	if (pState->fAxisRotateIO != 0.0f) pUserInput->fAxisRotateIO = 0.0f;
+	if (pState->fAxisRotateX != 0.0f) pUserInput->fAxisRotateX = 0.0f;
+	if (pState->fAxisRotateY != 0.0f) pUserInput->fAxisRotateY = 0.0f;
+	if (pState->fAxisRotateZ != 0.0f) pUserInput->fAxisRotateZ = 0.0f;
+	if (pState->fAxisHat != 0.0f) pUserInput->fAxisHat = 0.0f;
+
+	for (int i = 0; i < GKEYMAX; i++)
+		if (pState->bButton[i]) pUserInput->bButton[i] = FALSE;
+	for (int i = 0; i < GSYSKEYMAX; i++)
+		if (pState->bSystem[i]) pUserInput->bSystem[i] = FALSE;
+
+	if (pState->bButtonInit) pUserInput->bButtonInit = FALSE;
+	if (pState->bButtonReset) pUserInput->bButtonReset = FALSE;
+	if (pState->bButtonTitle) pUserInput->bButtonTitle = FALSE;
+	if (pState->bButtonZoomIn) pUserInput->bButtonZoomIn = FALSE;
+	if (pState->bButtonZoomOut) pUserInput->bButtonZoomOut = FALSE;
+	if (pState->bButtonResetView) pUserInput->bButtonResetView = FALSE;
+	if (pState->bButtonTurnUp) pUserInput->bButtonTurnUp = FALSE;
+	if (pState->bButtonTurnDown) pUserInput->bButtonTurnDown = FALSE;
+	if (pState->bButtonTurnLeft) pUserInput->bButtonTurnLeft = FALSE;
+	if (pState->bButtonTurnRight) pUserInput->bButtonTurnRight = FALSE;
+	if (pState->bButtonYForce) pUserInput->bButtonYForce = FALSE;
+
+	ZeroMemory(pState, sizeof(InputDeviceState));
+}
+
+void CMyD3DApplication::DummyInput(UserInput* pUserInput)
 {
 	UpdateInput(pUserInput);
 	ClearInput(pUserInput);
@@ -6842,8 +6886,10 @@ void CMyD3DApplication::UpdateInput(UserInput* pUserInput)
 		hr = pdidDevice->Poll();
 		hr = pdidDevice->GetDeviceData(sizeof(DIDEVICEOBJECTDATA),
 			rgdod, &dwItems, 0);
-		if (FAILED(hr))
+		if (FAILED(hr)) {
+			ReleaseDeviceInput(pInputDeviceState, pUserInput);
 			continue;
+		}
 
 		// Get the sematics codes for the game menu
 		for (DWORD j = 0; j < dwItems; j++)
