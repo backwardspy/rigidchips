@@ -123,6 +123,9 @@ LPDIRECT3DTEXTURE9 pMyTexture[GTEXMAX];
 
 HMIDIOUT hMidiOut;
 
+// the shadow code locks pPointVB for each polygon. with a dynamic buffer and
+// D3DLOCK_DISCARD, the lock does not wait for the GPU.
+static DWORD s_PointVBLockFlags = 0;
 static float g_FarMax = 600.0f;
 static float g_MarkerSize = 1.0f;
 static float g_NameSize = 1.0f;
@@ -2860,7 +2863,7 @@ void GRigid::DispShadow()
 			if (tmin >= 0.9999) continue;
 			g_World->Land->ClipShadow(sv1, jj, list[i], sv2, &sn2);
 			if (sn2 > 2) {
-				pPointVB->Lock(0, 0, (VOID**)&p2V, 0);
+				pPointVB->Lock(0, 0, (VOID**)&p2V, s_PointVBLockFlags);
 				int col = 0x00111111 + (long)((1.0 - tmin*tmin) * 0x88) * 0x01000000;
 				for (j = 0;j < sn2;j++) {
 					p2V[j].x = (float)sv2[j].x;
@@ -2924,7 +2927,7 @@ void GRigid::DispShadow()
 				tmin = tmin / 10.0f;
 			}
 			if (flag == false && tmin>-1.0) {
-				pPointVB->Lock(0, 0, (VOID**)&p2V, 0);
+				pPointVB->Lock(0, 0, (VOID**)&p2V, s_PointVBLockFlags);
 				int col = 0x00111111 + (long)((1.0 - tmin*tmin) * 0x88) * 0x01000000;
 				for (j = 0;j < sn2;j++) {
 					p2V[j].x = (float)sv2[j].x;
@@ -4489,7 +4492,8 @@ HRESULT CMyD3DApplication::RestoreDeviceObjects()
 		break;
 	case 2: //Radeon
 	default: //Others
-		m_pd3dDevice->CreateVertexBuffer(sizeof(D3DPOINTVERTEX) * 100, D3DUSAGE_POINTS, D3DFVF_POINTVERTEX, D3DPOOL_DEFAULT, &pPointVB, NULL);
+		m_pd3dDevice->CreateVertexBuffer(sizeof(D3DPOINTVERTEX) * 100, D3DUSAGE_POINTS | D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY, D3DFVF_POINTVERTEX, D3DPOOL_DEFAULT, &pPointVB, NULL);
+		s_PointVBLockFlags = D3DLOCK_DISCARD;
 		break;
 	}
 	SAFE_RELEASE(pPointTexture);
@@ -4500,6 +4504,7 @@ HRESULT CMyD3DApplication::RestoreDeviceObjects()
 	m_pd3dDevice->SetMaterial(&mtrl);
 
 
+		s_PointVBLockFlags = 0;
 	// Set up the textures
 	m_pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
 	m_pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
