@@ -47,8 +47,6 @@ struct MYAPP_PLAYER_INFO
 //-----------------------------------------------------------------------------
 //#define GAME_MSGID_DATA        1
 
-// Change compiler pack alignment to be BYTE aligned, and pop the current value
-#pragma pack( push, 1 )
 
 
 typedef HRESULT(*ReceiveFunc) (MYAPP_PLAYER_INFO*, DWORD, BYTE *);

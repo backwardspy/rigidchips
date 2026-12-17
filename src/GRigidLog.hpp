@@ -6,8 +6,8 @@
 // log files (RCLOG) keep a binary copy of each chip. these types have the
 // layout that GRigid had in 1.5B26, with float values and 32-bit pointers.
 // thus the game can read old logs, and 1.5B26 can read new logs.
-// GDPlay.hpp sets the packing to 1 and does not restore it. 1.5B26 used the
-// default packing for GRigid, so we set it here.
+// 1.5B26 used the default packing for GRigid. we set that packing here.
+// thus the include order cannot change the layout.
 #pragma pack(push, 8)
 
 struct GShapeF {

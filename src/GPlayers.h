@@ -2,6 +2,9 @@
 #define G_GPLAYERS_H
 #include "GRigid.hpp"
 #include "GDPlay.hpp"
+
+// the network packets have no padding. 1.5B26 also has no padding.
+#pragma pack(push, 1)
 #define GRECEIVEMAX 513
 typedef struct {
 	short		code;
@@ -109,5 +112,16 @@ typedef struct {
 	short		code;
 	GMYDATA	data;
 } GINFOSTREAM;
+// the Win32 build, the x64 build and 1.5B26 must use these sizes. if a size
+// changes, netplay with 1.5B26 does not work.
+static_assert(sizeof(GCHIPDATA) == 16, "GCHIPDATA must keep the 1.5B26 layout");
+static_assert(sizeof(GSTREAM) == 258, "GSTREAM must keep the 1.5B26 layout");
+static_assert(sizeof(GCHIPSTREAM) == 16418, "GCHIPSTREAM must keep the 1.5B26 layout");
+static_assert(sizeof(GBULLESTREAM) == 5202, "GBULLESTREAM must keep the 1.5B26 layout");
+static_assert(sizeof(GEXPSTREAM) == 2002, "GEXPSTREAM must keep the 1.5B26 layout");
+static_assert(sizeof(GEXPSTREAM2) == 2402, "GEXPSTREAM2 must keep the 1.5B26 layout");
+static_assert(sizeof(GMYDATA) == 44, "GMYDATA must keep the 1.5B26 layout");
+static_assert(sizeof(GINFOSTREAM) == 46, "GINFOSTREAM must keep the 1.5B26 layout");
+#pragma pack(pop)
 #endif
 
