@@ -709,7 +709,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			strm2.code = 1;
 			char *str = (char*)strm2.data;
 			sprintf(str, "Land=%s(%X)", szLandFileName0, landCode);
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -719,7 +719,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			strm2.code = 1;
 			char *str = (char*)strm2.data;
 			sprintf(str, "Scenario=%s(%X)", szSystemFileName0, scenarioCode);
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -729,7 +729,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			strm2.code = 1;
 			char *str = (char*)strm2.data;
 			sprintf(str, "Version=1.5 B27");
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -739,7 +739,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			strm2.code = 1;
 			char *str = (char*)strm2.data;
 			sprintf(str, "Position=X:%.1f Y:%.1f Z:%.1f ", g_Chip[0]->X.x, g_Chip[0]->X.y, g_Chip[0]->X.z);
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -751,7 +751,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			char buf[256];
 			g_DPlay->GetPlayersName(g_DPlay->GetLocalPlayerDPNID(), buf);
 			sprintf(str, "Name=%s", buf);
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -761,7 +761,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			strm2.code = NC_POST_KOKUTI;
 			char *str = (char*)strm2.data;
 			strcpy(str, Kokuti);
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -778,7 +778,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			char *str = (char*)strm2.data;
 			if (g_World->NetStop) sprintf(str, "s_FPS=Pause (Base=%d) ", s_LimitFPS);
 			else sprintf(str, "s_FPS=%.1f (Base=%d) ", s_FPS, s_LimitFPS);
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -793,7 +793,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			GetVersionEx(&version);
 			sprintf(str, "OS=Major:%d,Minor:%d,Build:%d,ID:%d,CSD:%s",
 				version.dwMajorVersion, version.dwMinorVersion, version.dwBuildNumber, version.dwPlatformId, version.szCSDVersion);
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -820,7 +820,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 				strcat(str, buf);
 			}
 			strcat(str, ")");
-			DWORD size = strlen(str) + 1 + sizeof(short);
+			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
 	}
@@ -831,7 +831,7 @@ void PlayersInfoDisp() {
 	if (NetworkDlg) {
 
 		SendMessage(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), WM_SETREDRAW, FALSE, 0);
-		int index = SendMessage(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_GETTOPINDEX, FALSE, 0);
+		int index = (int)SendMessage(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_GETTOPINDEX, FALSE, 0);
 		SendMessage(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_RESETCONTENT, 0, 0);
 		SendMessage(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_SETHORIZONTALEXTENT, 500, 0);
 
@@ -1416,7 +1416,7 @@ void Line(GVector &p1, GVector &p2, unsigned int col)
 		g_D3DDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);	// カリングモード
 	}
 }
-int CALLBACK DlgDataProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+INT_PTR CALLBACK DlgDataProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	char str[1000];
 	char *s;
@@ -1470,7 +1470,7 @@ int CALLBACK DlgDataProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	return TRUE;
 }
 
-int CALLBACK DlgExtraProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+INT_PTR CALLBACK DlgExtraProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	int p;
 	static int state = 0;
@@ -1600,7 +1600,7 @@ int CALLBACK DlgExtraProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	return TRUE;
 }
 
-int CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	static int state = 0;
 	static HBRUSH DefaultBackBrush = CreateSolidBrush(GetSysColor(COLOR_BTNFACE));
@@ -1850,7 +1850,7 @@ int CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 						if (strLastSharp) *strLastSharp = '\0';
 						sprintf(w, "%s:%s", name, strm);
 						strcpy(Kokuti, w);
-						size = strlen(w) + 1 + sizeof(short);
+						size = (DWORD)strlen(w) + 1 + sizeof(short);
 						SendDlgItemMessage(NetworkDlg, IDC_KOKUTI, WM_SETTEXT, 0, (LPARAM)Kokuti);
 						id = -1;
 					}

@@ -5,16 +5,32 @@ VisualStudioVersion = 14.0.24720.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Rigid", "Rigid8.vcxproj", "{82F30A2F-6679-45E1-BCF7-74D9757EE036}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "lua50", "Lua\lua50.vcxproj", "{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
 		Debug|Win32 = Debug|Win32
 		Release|Win32 = Release|Win32
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{82F30A2F-6679-45E1-BCF7-74D9757EE036}.Debug|x64.ActiveCfg = Debug|x64
+		{82F30A2F-6679-45E1-BCF7-74D9757EE036}.Debug|x64.Build.0 = Debug|x64
+		{82F30A2F-6679-45E1-BCF7-74D9757EE036}.Release|x64.ActiveCfg = Release|x64
+		{82F30A2F-6679-45E1-BCF7-74D9757EE036}.Release|x64.Build.0 = Release|x64
 		{82F30A2F-6679-45E1-BCF7-74D9757EE036}.Debug|Win32.ActiveCfg = Debug|Win32
 		{82F30A2F-6679-45E1-BCF7-74D9757EE036}.Debug|Win32.Build.0 = Debug|Win32
 		{82F30A2F-6679-45E1-BCF7-74D9757EE036}.Release|Win32.ActiveCfg = Release|Win32
 		{82F30A2F-6679-45E1-BCF7-74D9757EE036}.Release|Win32.Build.0 = Release|Win32
+		{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}.Debug|x64.ActiveCfg = Debug|x64
+		{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}.Debug|x64.Build.0 = Debug|x64
+		{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}.Release|x64.ActiveCfg = Release|x64
+		{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}.Release|x64.Build.0 = Release|x64
+		{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}.Debug|Win32.ActiveCfg = Debug|Win32
+		{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}.Debug|Win32.Build.0 = Debug|Win32
+		{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}.Release|Win32.ActiveCfg = Release|Win32
+		{C6806390-F8AB-4A6F-BB3E-B8036ED1F623}.Release|Win32.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

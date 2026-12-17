@@ -5,3 +5,5 @@
 *.suo
 Debug/
 Release/
+Debug32/
+Release32/
