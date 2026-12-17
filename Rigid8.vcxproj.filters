@@ -70,6 +70,9 @@
     <ClInclude Include="src\GRigid.hpp">
       <Filter>src</Filter>
     </ClInclude>
+    <ClInclude Include="src\GRigidLog.hpp">
+      <Filter>src</Filter>
+    </ClInclude>
     <ClInclude Include="src\GVector.hpp">
       <Filter>src</Filter>
     </ClInclude>

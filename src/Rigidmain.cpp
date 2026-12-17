@@ -23,6 +23,7 @@
 #include "luaSystem.hpp"
 #include "GDPlay.hpp"
 #include "GPlayers.h"
+#include "GRigidLog.hpp"
 
 //#include "WINNLS32.H"
 
@@ -3812,7 +3813,9 @@ HRESULT CMyD3DApplication::SaveProp(FILE *fp, int i)
 {
 	GRigid *r = g_World->RecRigid[i];
 	/* 構造体データをファイルに出力 */
-	fwrite(r, sizeof(GRigid), 1, fp);
+	GRigidLog log;
+	GRigidToLog(*r, log);
+	fwrite(&log, sizeof(GRigidLog), 1, fp);
 	/*
 	//物理特性
 	//GVector X;		//重心位置
@@ -3901,15 +3904,18 @@ HRESULT CMyD3DApplication::LoadProp(FILE *fp, int i)
 	GRigid *r = g_World->RecRigid[i];
 	GRigid *rs = g_World->Rigid[i];
 	/* 構造体データをファイルから入力 */
-	fread(r, sizeof(GRigid), 1, fp);
+	GRigidLog log;
+	memset(&log, 0, sizeof(log));
+	fread(&log, sizeof(GRigidLog), 1, fp);
+	GRigidFromLog(log, *r);
 	r->World = g_World;
 	r->LinkInfo = rs->LinkInfo;
 	//		r->ID=i;
 	//		r->HitN=0;
 	//		r->TotalHitCount=0;
-	if (r->Top) r->Top = rs->Top;
+	r->Top = log.Top ? rs->Top : NULL;
 	r->CowlTop = rs->CowlTop;
-	if (r->Parent) r->Parent = rs->Parent;
+	r->Parent = log.Parent ? rs->Parent : NULL;
 	r->ChildCount = rs->ChildCount;
 	for (int j = 0;j < rs->ChildCount;j++) {
 		r->Child[j] = rs->Child[j];
@@ -4018,7 +4024,8 @@ HRESULT CMyD3DApplication::SaveLog(char *fname)
 	}
 	fprintf(fp2, "%d\n", RecTickCount);
 	for (int i = 0;i < g_VarCount;i++) {
-		fwrite(&(g_ValList[i].RecVal), sizeof(GFloat), 1, fp2);
+		float recVal = (float)g_ValList[i].RecVal;
+		fwrite(&recVal, sizeof(float), 1, fp2);
 	}
 	fprintf(fp2, "%d %d %d\n", RecCheckPoint, RecGameTime, RecWaitCount);
 	fprintf(fp2, "%d %d %d\n", RecLastBye, 0, 0);
@@ -4103,7 +4110,9 @@ HRESULT CMyD3DApplication::LoadLog(char *fname)
 
 	for (i = 0;i < g_VarCount;i++) {
 		/* 構造体データをファイルから入力 */
-		fread(&(g_ValList[i].RecVal), sizeof(GFloat), 1, fp);
+		float recVal = 0;
+		fread(&recVal, sizeof(float), 1, fp);
+		g_ValList[i].RecVal = recVal;
 	}
 	fscanf(fp, "%d %d %d", &RecCheckPoint, &RecGameTime, &RecWaitCount);
 	if (ver > 1.2) {
@@ -4132,6 +4141,17 @@ HRESULT CMyD3DApplication::LoadLog(char *fname)
 
 	return S_OK;
 }
+// logs do not keep the state of the model script. we start the script again
+// when recording or playback starts, so both runs start with the same state.
+static void RestartModelScript()
+{
+	if (g_ScriptLua) {
+		luaScriptEnd(g_ScriptLua);
+		g_ScriptLua = NULL;
+	}
+	if (ScriptType == 1 && ScriptSource[0] != '\0') g_ScriptLua = luaScriptInit(ScriptSource);
+	if (ScriptType == 1 && g_ScriptLua != NULL) luaScriptRun(g_ScriptLua, "OnReset");
+}
 HRESULT CMyD3DApplication::PlayLog() {
 	if (KeyRecordMode == 1) KeyRecordMax = KeyRecordCount;
 	if (KeyRecordMax > 0) {
@@ -4150,6 +4170,7 @@ HRESULT CMyD3DApplication::PlayLog() {
 		CopyChip(g_World->Rigid, g_World->RecRigid);
 		CopyObject(g_World->Object, g_World->RecObject);
 		ResetRecVal();
+		RestartModelScript();
 		CurrentCheckPoint = RecCheckPoint;
 		GameTime = RecGameTime;waitCount = RecWaitCount;
 	}
@@ -4294,7 +4315,7 @@ char *LoadGame(char *fname)
 		} while (ch != '"');
 		Course[c].Name[j - 1] = '\0';
 		if (strcmp(Course[c].Name, "END") == 0) break;
-		fscanf(fp, "%g,%g,%g,%g", &Course[c].StartPoint.x, &Course[c].StartPoint.y, &Course[c].StartPoint.z, &Course[c].StartAngleY);
+		fscanf(fp, "%lg,%lg,%lg,%g", &Course[c].StartPoint.x, &Course[c].StartPoint.y, &Course[c].StartPoint.z, &Course[c].StartAngleY);
 		int a1, a2, a3, a4, a5, a6, a7, a8;
 		fscanf(fp, "%d,%d,%d,%d,%d,%d,%d,%d", &a1, &a2, &a3, &a4, &a5, &a6, &a7, &a8);
 		Course[c].GravityFlag = (a1 != 0) ? true : false;
@@ -4310,7 +4331,7 @@ char *LoadGame(char *fname)
 
 		j = 0;
 		do {
-			fscanf(fp, "%g,%g,%g,%g,%g,%g,%g"
+			fscanf(fp, "%lg,%lg,%lg,%lg,%lg,%lg,%g"
 				, &Course[c].Point[j].x, &Course[c].Point[j].y, &Course[c].Point[j].z
 				, &Course[c].Dir[j].x, &Course[c].Dir[j].y, &Course[c].Dir[j].z, &Course[c].Scale[j]);
 			j++;
@@ -4729,9 +4750,29 @@ HRESULT CMyD3DApplication::_record()
 			recEnergyFlag = EfficientFlag;
 			KeyRecordMax = 0;
 			KeyRecordCount = 0;
+			// the log keeps the start state as float values. we round the live
+			// state to these values, so a loaded log starts from the same state.
+			// LoadProp gets the child links from the model, not from the log.
+			// thus we do not round them.
+			for (int i = 0; i < g_World->ChipCount; i++) {
+				GRigid *r = g_World->Rigid[i];
+				GLink child[GCHILDMAX];
+				for (int j = 0; j < GCHILDMAX; j++) child[j] = r->Child[j];
+				GRigidLog log;
+				GRigidToLog(*r, log);
+				GRigidFromLog(log, *r);
+				for (int j = 0; j < GCHILDMAX; j++) r->Child[j] = child[j];
+			}
+			for (int i = 0; i < g_VarCount; i++) {
+				g_ValList[i].Val = (float)g_ValList[i].Val;
+			}
 			CopyChip(g_World->RecRigid, g_World->Rigid);
 			CopyObject(g_World->RecObject, g_World->Object);
 			RecVal();
+			// playback calls ResetRecVal, which calculates the totals of the
+			// model again. we call it here too, so both runs start the same.
+			ResetRecVal();
+			RestartModelScript();
 			RecCheckPoint = CurrentCheckPoint;
 			RecGameTime = GameTime;
 			RecLastBye = LastBye;

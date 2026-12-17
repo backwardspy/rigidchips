@@ -19,13 +19,14 @@ typedef struct {
 	GCHIPDATA	data[GRECEIVEMAX * 2];
 } GRECEIVEDATA;
 
+// network data uses float types, so it stays compatible with 1.5B26.
 typedef struct {
-	GVector Pos;
-	GVector Vec;
-	GFloat Power;
-	GFloat Size;
-	GVector Tar;
-	GFloat Dist;
+	GVectorF Pos;
+	GVectorF Vec;
+	float Power;
+	float Size;
+	GVectorF Tar;
+	float Dist;
 	DWORD dpnid;
 } GBULLETDATA;
 #define GBULLETDATAMAX 100
@@ -36,8 +37,8 @@ typedef struct {
 
 typedef struct {
 	int Type;
-	GVector Pos;
-	GFloat Power;
+	GVectorF Pos;
+	float Power;
 } GEXPDATA;
 
 #define GEXPDATAMAX 100
@@ -48,10 +49,14 @@ typedef struct {
 
 typedef struct {
 	int Type;
-	GVector Pos;
-	GFloat Power;
+	GVectorF Pos;
+	float Power;
 	DWORD dpnid;
 } GEXPDATA2;
+
+static_assert(sizeof(GBULLETDATA) == 52, "GBULLETDATA must keep the 1.5B26 layout");
+static_assert(sizeof(GEXPDATA) == 20, "GEXPDATA must keep the 1.5B26 layout");
+static_assert(sizeof(GEXPDATA2) == 24, "GEXPDATA2 must keep the 1.5B26 layout");
 
 typedef struct {
 	short		code;

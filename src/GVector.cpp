@@ -930,11 +930,11 @@ void GMatrix::getEular(GFloat & yaw, GFloat & pitch, GFloat & roll)
 
 	yaw = atan2(z_axis.x, z_axis.z);
 
-	float  cos_yaw = cos(yaw);
+	GFloat  cos_yaw = cos(yaw);
 	pitch = atan2(cos_yaw * z_axis.y, fabs(z_axis.z));
 
-	float  sin_yaw = sin(yaw);
-	float  cos_pitch = cos(pitch);
+	GFloat  sin_yaw = sin(yaw);
+	GFloat  cos_pitch = cos(pitch);
 	roll = atan2(cos_pitch * (sin_yaw * y_axis.z - cos_yaw * y_axis.x), y_axis.y);
 }
 
@@ -1586,11 +1586,11 @@ void GMatrix33::getEular(GFloat & yaw, GFloat & pitch, GFloat & roll)
 
 	yaw = atan2(z_axis.x, z_axis.z);
 
-	float  cos_yaw = cos(yaw);
+	GFloat  cos_yaw = cos(yaw);
 	pitch = atan2(cos_yaw * z_axis.y, fabs(z_axis.z));
 
-	float  sin_yaw = sin(yaw);
-	float  cos_pitch = cos(pitch);
+	GFloat  sin_yaw = sin(yaw);
+	GFloat  cos_pitch = cos(pitch);
 	roll = atan2(cos_pitch * (sin_yaw * y_axis.z - cos_yaw * y_axis.x), y_axis.y);
 }
 //行列をクォ－タニオンにする

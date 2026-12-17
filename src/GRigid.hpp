@@ -319,7 +319,7 @@ public:
 	GWorld(GFloat steptime, int substep);
 	~GWorld(void);
 	void InitRndTable();
-	void SetStepTime(float stepTime);
+	void SetStepTime(GFloat stepTime);
 	void SetSubStep(int substep);
 	// Return SubStep / GDTSTEP. The value is 1 at the default number of substeps.
 	GFloat SubStepRatio() const { return (GFloat)SubStep / (GFloat)GDTSTEP; }

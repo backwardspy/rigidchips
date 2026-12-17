@@ -1,16 +1,8 @@
 #ifndef G_VECTOR_H
 #define G_VECTOR_H
-#define GSINGLE_PRECISION
 #include <math.h>
 #include "Consts.hpp"
-//#define GSINGLE_PRECISION
-#ifdef GSINGLE_PRECISION
 #define gEpsilon  1E-4
-typedef float GFloat;
-#else
-#define gEpsilon  1E-10
-typedef double GFloat;
-#endif
 #define MAXFLT	 1E+20
 class GMatrix;
 
@@ -477,7 +469,7 @@ public:
 	GFloat elem[4][4];
 public:
 	// èâä˙âª
-	GMatrix(bool flag = true) {
+	explicit GMatrix(bool flag = true) {
 		if (flag) {
 			elem[0][1] = elem[0][2] = elem[0][3] =
 				elem[1][0] = elem[1][2] = elem[1][3] =
@@ -497,6 +489,10 @@ public:
 		elem[1][0] = f[4]; elem[1][1] = f[5]; elem[1][2] = f[6]; elem[1][3] = f[7];
 		elem[2][0] = f[8]; elem[2][1] = f[9]; elem[2][2] = f[10]; elem[2][3] = f[11];
 		elem[3][0] = f[12]; elem[3][1] = f[13]; elem[3][2] = f[14]; elem[3][3] = f[15];
+	}
+	// make the matrix from a float array, for example a D3DXMATRIX.
+	GMatrix(const float f[16]) {
+		for (int i = 0; i < 16; i++) elem[i / 4][i % 4] = f[i];
 	}
 	// èâä˙âª(ÉRÉsÅ[)
 	GMatrix(const GMatrix&);
@@ -701,7 +697,7 @@ public:
 	GFloat elem[3][3];
 public:
 	// èâä˙âª
-	GMatrix33(bool flag = true) {
+	explicit GMatrix33(bool flag = true) {
 		if (flag) {
 			elem[0][1] = elem[0][2] =
 				elem[1][0] = elem[1][2] =
@@ -869,5 +865,50 @@ public:
 	}
 };
 
+// float versions of the types above. network data and log files use these,
+// so they keep the 32-bit layout of RigidChips 1.5B26.
+struct GVectorF {
+	float x, y, z;
+	GVectorF() : x(0), y(0), z(0) {}
+	GVectorF(const GVector &v) : x((float)v.x), y((float)v.y), z((float)v.z) {}
+	operator GVector() const { return GVector(x, y, z); }
+};
+
+struct GQuatF {
+	float x, y, z, w;
+	GQuatF() : x(0), y(0), z(0), w(1) {}
+	GQuatF(const GQuat &q) : x((float)q.x), y((float)q.y), z((float)q.z), w((float)q.w) {}
+	operator GQuat() const { return GQuat(x, y, z, w); }
+};
+
+struct GMatrixF {
+	float elem[4][4];
+	GMatrixF() {
+		for (int i = 0; i < 16; i++) elem[i / 4][i % 4] = 0;
+	}
+	GMatrixF(const GMatrix &m) {
+		for (int i = 0; i < 16; i++) elem[i / 4][i % 4] = (float)m.elem[i / 4][i % 4];
+	}
+	operator GMatrix() const {
+		GMatrix m(false);
+		for (int i = 0; i < 16; i++) m.elem[i / 4][i % 4] = elem[i / 4][i % 4];
+		return m;
+	}
+};
+
+struct GMatrix33F {
+	float elem[3][3];
+	GMatrix33F() {
+		for (int i = 0; i < 9; i++) elem[i / 3][i % 3] = 0;
+	}
+	GMatrix33F(const GMatrix33 &m) {
+		for (int i = 0; i < 9; i++) elem[i / 3][i % 3] = (float)m.elem[i / 3][i % 3];
+	}
+	operator GMatrix33() const {
+		GMatrix33 m(false);
+		for (int i = 0; i < 9; i++) m.elem[i / 3][i % 3] = elem[i / 3][i % 3];
+		return m;
+	}
+};
 
 #endif

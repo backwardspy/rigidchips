@@ -528,7 +528,7 @@ int readChildData(FILE *fp, int parentNo, int parentType, bool checkFlag)
 						minus = false;
 					}
 				}
-				else sscanf(str3, "%g", &value);
+				else sscanf(str3, "%lg", &value);
 			}
 			else if (c3 == 1) {
 				if (!checkFlag) n = getValNo(str3);else n = 0;
@@ -737,16 +737,16 @@ int  readData2(FILE *fp, bool checkFlag)
 				cw2 = getToken(fp, str2);
 				cw3 = getToken(fp, str3);
 				if (strcmp("DEFAULT", str) == 0) {
-					if (!checkFlag)sscanf(str3, "%g", &(g_ValList[g_VarCount].Def));
+					if (!checkFlag)sscanf(str3, "%lg", &(g_ValList[g_VarCount].Def));
 				}
 				else if (strcmp("MIN", str) == 0) {
-					if (!checkFlag)sscanf(str3, "%g", &(g_ValList[g_VarCount].Min));
+					if (!checkFlag)sscanf(str3, "%lg", &(g_ValList[g_VarCount].Min));
 				}
 				else if (strcmp("MAX", str) == 0) {
-					if (!checkFlag)sscanf(str3, "%g", &(g_ValList[g_VarCount].Max));
+					if (!checkFlag)sscanf(str3, "%lg", &(g_ValList[g_VarCount].Max));
 				}
 				else if (strcmp("STEP", str) == 0) {
-					if (!checkFlag)sscanf(str3, "%g", &(g_ValList[g_VarCount].Dec));
+					if (!checkFlag)sscanf(str3, "%lg", &(g_ValList[g_VarCount].Dec));
 				}
 				else if (strcmp("DISP", str) == 0) {
 					if (!checkFlag)sscanf(str3, "%d", &(g_ValList[g_VarCount].visible));
@@ -793,11 +793,11 @@ int  readData2(FILE *fp, bool checkFlag)
 				bool   f = false;
 				if (strcmp("STEP", str) == 0) {
 					if (!checkFlag) {
-						sscanf(str3, "%g", &v);
+						sscanf(str3, "%lg", &v);
 						g_KeyList[n].Step[g_KeyList[n].Count] = v;
 					}
 				}
-				else if (strcmp("VALUE", str) == 0) { if (!checkFlag)sscanf(str3, "%g", &v); }
+				else if (strcmp("VALUE", str) == 0) { if (!checkFlag)sscanf(str3, "%lg", &v); }
 				else return 11;
 				cw = getToken(fp, str);
 			}

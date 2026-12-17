@@ -927,7 +927,7 @@ void GRigid::Impulse() {
 	if (HitN > 0) {
 		GVector hitPos;
 		GVector rmax;
-		float d = 0;
+		GFloat d = 0;
 		int hn = HitN;
 		//if(HitN>32) hn=32;
 		for (int i = 0;i < hn;i++) {
@@ -969,7 +969,7 @@ void GRigid::Impulse() {
 				if (nv >= 0) continue;
 				GFloat nv2 = n.dot(VrelU.normalize2());
 
-				float dk = fabs(Hit[i].Distance / d);
+				GFloat dk = fabs(Hit[i].Distance / d);
 				rmax = (Hit[i].Pos - X).Cut2(n);
 
 				//Œ‚—Í‚©‚ç•Ài‰^“®—Ê‚Æ‰ñ“]‰^“®—Ê‚ð‰Á‚¦‚é
@@ -983,7 +983,7 @@ void GRigid::Impulse() {
 					//Õ“Ë“_‚ÌdS‚©‚ç‚ÌˆÊ’u
 					j = 1.0f / (M_ + Hit[i].Target->M_ + n.dot((ra.cross(n)*I_).cross(ra)) + n.dot((rb.cross(n)*Hit[i].Target->I_).cross(rb)));
 				}
-				float d2 = (1.0f + fabs(Hit[i].Distance));
+				GFloat d2 = (1.0f + fabs(Hit[i].Distance));
 				GFloat j1 = nv*j*dk*dk*d2;
 				GVector J = -(1.0f + e)*j1*n;
 				//Œ‚—Í‚É‚æ‚é‘¬“x,Šp‘¬“x‚Ì•Ï‰»
@@ -1341,7 +1341,7 @@ void GWorld::InitRndTable()
 	}
 }
 
-void GWorld::SetStepTime(float stepTime)
+void GWorld::SetStepTime(GFloat stepTime)
 {
 	StepTime = stepTime;
 	Dt = StepTime / SubStep;
@@ -1666,7 +1666,7 @@ void GWorld::CheckLink(GRigid* rigidA)
 {
 	if (rigidA->ChipType == GT_COWL) return;
 	//	if(rigidA->Top->TotalMass<800) return;
-	float kk = (rigidA->Top->TotalMass - 1000) / 2000.0f;
+	GFloat kk = (rigidA->Top->TotalMass - 1000) / 2000.0f;
 	if (kk<0) kk = 0;else if (kk>1.0f) kk = 1.0;
 	GLink *l;
 	GVector v;
@@ -1676,7 +1676,7 @@ void GWorld::CheckLink(GRigid* rigidA)
 		if (l) {
 			GRigid *rigidB = l->RigidB;
 			if (rigidB && rigidB->ChipType != GT_COWL) {
-				float d = l->DamperK;
+				GFloat d = l->DamperK;
 				if (d<0) d = 0;else if (d>1.0) d = 1.0;
 				GVector ax = l->Axis*rigidA->R;
 				GVector bx = l->Axis*rigidB->R;
@@ -1695,7 +1695,7 @@ void GWorld::CheckLink(GRigid* rigidA)
 					}
 				}
 				v = (rigidA->X + l->OffsetA*rigidA->R - l->OffsetB*rigidB->R - rigidB->X);
-				float fv = v.abs();
+				GFloat fv = v.abs();
 				if (fv > (CHIPSIZE / 2.0f) && l->PreDestroyRatio > (CHIPSIZE / 2.0f)) {
 					DeleteLink(rigidB);
 					rigidB->ByeFlag = 2;
@@ -1878,7 +1878,7 @@ GFloat  GWorld::CalcShaft(GRigid* rigidA, GVector &offsetA, GRigid* rigidB, GVec
 GFloat GWorld::CalcHinge(GRigid* rigidA, GVector &offsetA, GRigid* rigidB, GVector &offsetB, GVector &axis, GFloat angle = 0, GFloat k = 1, GFloat damper = 0)
 {
 
-	float h = 10.0f / (GFloat)GLOOP*(GFloat)30.0f / (GFloat)GetLimitFPS()*10.0f / (GFloat)SubStep;
+	GFloat h = 10.0f / (GFloat)GLOOP*(GFloat)30.0f / (GFloat)GetLimitFPS()*10.0f / (GFloat)SubStep;
 	k = k*h*0.6f / (GFloat)CHIPSIZE;if (k > 1.0f*10.0f / (GFloat)SubStep) k = 1.0f*10.0f / (GFloat)SubStep;else if (k < 0) k = 0.0f;
 	damper = damper*h;if (damper > 0.5*10.0f / (GFloat)SubStep) damper = 0.5f*10.0f / (GFloat)SubStep;else if (damper < 0) damper = 0.0f;
 	angle = angle*(GFloat)M_PI / 180.0f + (GFloat)M_PI;
