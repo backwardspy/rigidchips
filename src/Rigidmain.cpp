@@ -10,6 +10,7 @@
 #include "Consts.hpp"
 #include "GParticle.hpp"
 #include "commctrl.h"
+#include <dbt.h>
 
 #define __MEMLEAKCHECK 
 #include "GVector.hpp"
@@ -3218,6 +3219,8 @@ CMyD3DApplication::CMyD3DApplication()
 	m_pFont3D = new CD3DFont(_T("Arial"), 9, D3DFONT_ZENABLE);
 	m_bLoadingApp = TRUE;
 	m_pInputDeviceManager = NULL;
+	m_bDevicesChanged = FALSE;
+	m_dwDevicesChangedTime = 0;
 	//    m_pMusicManager             = NULL;
 	//    m_pBoundSound1              = NULL;
 	m_hIMC = NULL;
@@ -6570,6 +6573,11 @@ HRESULT CMyD3DApplication::FrameMove()
 	{
 		return hr;
 	}	
+	// Find the devices again 500 ms after the last device change.
+	// One connection can send many messages.
+	if (m_bDevicesChanged && GetTickCount() - m_dwDevicesChangedTime >= 500)
+		ReenumerateInput();
+
 	// Update user input state
 	if (InputCancel == false) UpdateInput(&m_UserInput);else { DummyInput(&m_UserInput);InputCancel = false; }
 	if (FAILED(hr = _acquire_user_input()))
@@ -6843,6 +6851,33 @@ static void ReleaseDeviceInput(InputDeviceState* pState, UserInput* pUserInput)
 	if (pState->bButtonYForce) pUserInput->bButtonYForce = FALSE;
 
 	ZeroMemory(pState, sizeof(InputDeviceState));
+}
+
+//-----------------------------------------------------------------------------
+// Name: ReenumerateInput()
+// Desc: Finds the input devices again after the player connects or
+//       disconnects a device.
+//-----------------------------------------------------------------------------
+void CMyD3DApplication::ReenumerateInput()
+{
+	m_bDevicesChanged = FALSE;
+	if (NULL == m_pInputDeviceManager)
+		return;
+
+	// Release the input of each device before the game removes the state
+	// of the device.
+	CInputDeviceManager::DeviceInfo* pDeviceInfos;
+	DWORD dwNumDevices;
+	m_pInputDeviceManager->GetDevices(&pDeviceInfos, &dwNumDevices);
+	for (DWORD i = 0; i < dwNumDevices; i++)
+	{
+		InputDeviceState* pInputDeviceState = (InputDeviceState*)pDeviceInfos[i].pParam;
+		ReleaseDeviceInput(pInputDeviceState, &m_UserInput);
+		SAFE_DELETE(pInputDeviceState);
+		pDeviceInfos[i].pParam = NULL;
+	}
+
+	m_pInputDeviceManager->SetActionFormat(m_diafGame, TRUE);
 }
 
 void CMyD3DApplication::DummyInput(UserInput* pUserInput)
@@ -9044,6 +9079,17 @@ LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 		break;
 	case WM_KILLFOCUS:
 		//		ImmAssociateContext( m_hWnd, m_hIMC );
+		break;
+	case WM_DEVICECHANGE:
+		// Windows sends this message one or more times when the player
+		// connects or disconnects a device. Do not change the device list
+		// here. If the input dialog is open, it uses the list. The game
+		// loop finds the devices again after the messages stop.
+		if (wParam == DBT_DEVNODES_CHANGED)
+		{
+			m_bDevicesChanged = TRUE;
+			m_dwDevicesChangedTime = GetTickCount();
+		}
 		break;
 
 	case WM_CREATE:

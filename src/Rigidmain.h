@@ -144,6 +144,8 @@ public:
 	CInputDeviceManager*    m_pInputDeviceManager;  // DirectInput device manager
 	DIACTIONFORMAT          m_diafGame;             // Action format for game play
 	UserInput               m_UserInput;            // Struct for storing user input 
+	BOOL                    m_bDevicesChanged;      // TRUE if the player connected or disconnected a device
+	DWORD                   m_dwDevicesChangedTime; // Tick count of the last device change
 
 	FLOAT                   m_fSoundPlayRepeatCountdown; // Sound repeat timer
 	FLOAT                   m_fSoundPlayRepeatCountdown2; // Sound repeat timer
@@ -189,6 +191,7 @@ protected:
 	void	ClearInput(UserInput* pUserInput);
 	void	DummyInput(UserInput* pUserInput);
 	void    UpdateInput(UserInput* pUserInput);
+	void    ReenumerateInput();
 	void    CleanupDirectInput();
 
 	HRESULT InitAudio(HWND hWnd);
