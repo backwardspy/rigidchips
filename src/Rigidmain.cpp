@@ -105,6 +105,12 @@ int RecGameTime = 0;
 int RecLastBye = 0;
 int waitCount = 0;
 int RecWaitCount = 0;
+// after a reset, joints cannot break for a short time. RecResetCount keeps the
+// remaining time at record start. the log keeps the two values in fields that
+// 1.5B26 does not use. RecDestroyState 0 is an old log. 1 means that joints
+// could not break at record start. 2 means that they could break.
+int RecResetCount = -1;
+int RecDestroyState = 0;
 
 int CurrentCheckPoint = 0;
 
@@ -117,15 +123,15 @@ D3DXMATRIX GMatView;
 
 //LPDIRECT3DVERTEXBUFFER9 pPointVB = NULL;
 LPDIRECT3DVERTEXBUFFER9 pPointVB = NULL;
+// the shadow code locks pPointVB for each polygon. with a dynamic buffer and
+// D3DLOCK_DISCARD, the lock does not wait for the GPU.
+static DWORD s_PointVBLockFlags = 0;
 LPDIRECT3DTEXTURE9 pPointTexture = NULL;
 LPD3DXSPRITE pSprite = NULL;
 LPDIRECT3DTEXTURE9 pMyTexture[GTEXMAX];
 
 HMIDIOUT hMidiOut;
 
-// the shadow code locks pPointVB for each polygon. with a dynamic buffer and
-// D3DLOCK_DISCARD, the lock does not wait for the GPU.
-static DWORD s_PointVBLockFlags = 0;
 static float g_FarMax = 600.0f;
 static float g_MarkerSize = 1.0f;
 static float g_NameSize = 1.0f;
@@ -265,6 +271,7 @@ int RunScript();
 
 int myRand();
 void MySrand(unsigned int seed);
+void MySrandScript(unsigned int seed);
 
 void GRigid::CreateViewModel()
 {
@@ -4031,7 +4038,7 @@ HRESULT CMyD3DApplication::SaveLog(char *fname)
 		fwrite(&recVal, sizeof(float), 1, fp2);
 	}
 	fprintf(fp2, "%d %d %d\n", RecCheckPoint, RecGameTime, RecWaitCount);
-	fprintf(fp2, "%d %d %d\n", RecLastBye, 0, 0);
+	fprintf(fp2, "%d %d %d\n", RecLastBye, RecResetCount, RecDestroyState);
 
 	for (int i = 0;i < KeyRecordMax;i++) {
 		for (int j = 0;j < GKEYMAX + 7;j++) {
@@ -4119,9 +4126,10 @@ HRESULT CMyD3DApplication::LoadLog(char *fname)
 	}
 	fscanf(fp, "%d %d %d", &RecCheckPoint, &RecGameTime, &RecWaitCount);
 	if (ver > 1.2) {
-		int di;
-		fscanf(fp, "%d %d %d", &RecLastBye, &di, &di);
+		fscanf(fp, "%d %d %d", &RecLastBye, &RecResetCount, &RecDestroyState);
+		if (RecDestroyState < 0 || RecDestroyState > 2) RecDestroyState = 0;
 	}
+	else RecDestroyState = 0;
 
 	int eof = 0;
 	for (i = 0;i < GRECMAX;i++) {
@@ -4176,6 +4184,12 @@ HRESULT CMyD3DApplication::PlayLog() {
 		RestartModelScript();
 		CurrentCheckPoint = RecCheckPoint;
 		GameTime = RecGameTime;waitCount = RecWaitCount;
+		if (RecDestroyState != 0) {
+			ResetCount = RecResetCount;
+			g_World->DestroyFlag = (RecDestroyState == 2);
+		}
+		g_Bullet->Clear();
+		MySrandScript(0);
 	}
 	return S_OK;
 }
@@ -4489,6 +4503,7 @@ HRESULT CMyD3DApplication::RestoreDeviceObjects()
 	{
 	case 1: //GeForce
 		m_pd3dDevice->CreateVertexBuffer(sizeof(D3DPOINTVERTEX) * 100, D3DUSAGE_POINTS, D3DFVF_POINTVERTEX, D3DPOOL_SYSTEMMEM, &pPointVB, NULL);
+		s_PointVBLockFlags = 0;
 		break;
 	case 2: //Radeon
 	default: //Others
@@ -4504,7 +4519,6 @@ HRESULT CMyD3DApplication::RestoreDeviceObjects()
 	m_pd3dDevice->SetMaterial(&mtrl);
 
 
-		s_PointVBLockFlags = 0;
 	// Set up the textures
 	m_pd3dDevice->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
 	m_pd3dDevice->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
@@ -4782,6 +4796,10 @@ HRESULT CMyD3DApplication::_record()
 			RecGameTime = GameTime;
 			RecLastBye = LastBye;
 			RecWaitCount = waitCount;
+			RecResetCount = ResetCount;
+			RecDestroyState = g_World->DestroyFlag ? 2 : 1;
+			g_Bullet->Clear();
+			MySrandScript(0);
 		}
 		//˜^‰æ’âŽ~
 		else if (RecState == 2) {
@@ -9030,7 +9048,8 @@ void CMyD3DApplication::SetRegulationMenu() {
 	else CheckMenuItem(hMenu, IDM_TORQUE, MF_UNCHECKED);
 	if (JetFlag) CheckMenuItem(hMenu, IDM_JET, MF_CHECKED);
 	else CheckMenuItem(hMenu, IDM_JET, MF_UNCHECKED);
-	g_World->DestroyFlag = (UnbreakableFlag == TRUE) ? true : false;
+	// joints can break only if Unbreakable is off and the time after a reset is over.
+	g_World->DestroyFlag = (ResetCount < 0 && !UnbreakableFlag);
 	if (UnbreakableFlag) CheckMenuItem(hMenu, IDM_UNBREAKABLE, MF_CHECKED);
 	else CheckMenuItem(hMenu, IDM_UNBREAKABLE, MF_UNCHECKED);
 	if (CCDFlag) CheckMenuItem(hMenu, IDM_CCD, MF_CHECKED);
@@ -9437,7 +9456,7 @@ LRESULT CMyD3DApplication::MsgProc(HWND hWnd, UINT msg, WPARAM wParam,
 		{
 			HMENU hMenu = GetMenu(hWnd);
 			UnbreakableFlag = !UnbreakableFlag;
-			g_World->DestroyFlag = (UnbreakableFlag == TRUE) ? true : false;
+			g_World->DestroyFlag = (ResetCount < 0 && !UnbreakableFlag);
 			if (UnbreakableFlag) CheckMenuItem(hMenu, IDM_UNBREAKABLE, MF_CHECKED);
 			else CheckMenuItem(hMenu, IDM_UNBREAKABLE, MF_UNCHECKED);
 			break;

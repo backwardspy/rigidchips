@@ -65,6 +65,9 @@ void Line2D(GFloat x0, GFloat y0, GFloat x1, GFloat y1, int col);
 //•Ï”‚Ì“à—e‚ðXV
 
 static long myrandval = 1L;
+// record start and playback start set the same seed. thus the bullet hits in
+// the playback are the same as in the recording.
+void MySrandScript(unsigned int seed) { myrandval = (long)seed; }
 int myrand() {
 	return(((myrandval = myrandval * 214013L + 2531011L) >> 16) & 0x7fffL);
 }
