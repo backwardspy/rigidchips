@@ -238,6 +238,38 @@ void luaScriptEnd(lua_State *L) {
 	return;
 }
 
+// this is a replay trace for debugging. set RIGID_TRACE to a file name. then
+// the game writes a line before and after each script call. each line has the
+// record mode, the tick, all script variables and a hash of the state of all
+// chips. compare the lines of a recording with the lines of its playback. the
+// first tick that is different shows the start of the problem.
+extern int KeyRecordMode;
+extern int KeyRecordCount;
+extern int ResetCount;
+static void TraceHash(unsigned long long &h, GFloat v)
+{
+	unsigned char *c = (unsigned char*)&v;
+	for (int i = 0; i < (int)sizeof(v); i++) { h ^= c[i]; h *= 1099511628211ULL; }
+}
+static void TraceVec(unsigned long long &h, const GVector &v) { TraceHash(h, v.x); TraceHash(h, v.y); TraceHash(h, v.z); }
+static void TraceScript(const char *funcName, const char *when)
+{
+	static int init = 0;
+	static FILE *fp = NULL;
+	if (!init) { init = 1; const char *path = getenv("RIGID_TRACE"); if (path && *path) fp = fopen(path, "w"); }
+	if (!fp) return;
+	fprintf(fp, "%s %s mode=%d tick=%d reset=%d destroy=%d", when, funcName, KeyRecordMode, KeyRecordCount, ResetCount, (int)g_World->DestroyFlag);
+	for (int i = 0; i < g_VarCount; i++) fprintf(fp, " %s=%a", g_ValList[i].Name, (double)g_ValList[i].Val);
+	unsigned long long h = 1469598103934665603ULL;
+	for (int n = 0; n < g_World->getChipCount(); n++) {
+		GRigid *r = g_World->Rigid[n];
+		TraceVec(h, r->X); TraceVec(h, r->V); TraceVec(h, r->W); TraceVec(h, r->P); TraceVec(h, r->L);
+		for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) TraceHash(h, r->R.elem[i][j]);
+	}
+	fprintf(fp, " chips=%016llx x0=%a,%a,%a\n", h, (double)g_World->Rigid[0]->X.x, (double)g_World->Rigid[0]->X.y, (double)g_World->Rigid[0]->X.z);
+	fflush(fp);
+}
+
 int luaScriptRun(lua_State *L, char *funcName) {
 	//	int status;
 	//  struct Smain s;
@@ -259,6 +291,7 @@ int luaScriptRun(lua_State *L, char *funcName) {
 	}
 	// 関数を呼ぶ。lua_callの第2引数は渡す引数の数、第3引数は戻り値の数。
 	// 関数とその引数はスタックから取り除かれ、戻り値がスタックに残る。
+	TraceScript(funcName, "pre");
 	ScriptErrorCode = lua_pcall(L, 0, 0, 0);
 	if (ScriptErrorCode)sprintf(ScriptErrorStr, "%s\n", lua_tostring(L, -1));
 	for (int i = 0;i < g_VarCount;i++) {
@@ -271,6 +304,7 @@ int luaScriptRun(lua_State *L, char *funcName) {
 		if (g_ValList[i].Val > g_ValList[i].Max) g_ValList[i].Val = g_ValList[i].Max;
 		if (g_ValList[i].Val < g_ValList[i].Min) g_ValList[i].Val = g_ValList[i].Min;
 	}
+	TraceScript(funcName, "post");
 	luaUpdateVal();
 	g_RandTime += rand() % 3 + 1;
 	if (g_RandTime > 20000000) g_RandTime = 0;
