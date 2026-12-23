@@ -222,6 +222,7 @@ lua_State *luaScriptInit(char *buff) {
 		luaopen_io(L);
 		luaopen_loadlib(L);
 	}
+	luaConvertPathArguments(L);
 
 	int e = lua_dobuffer(L, buff, strlen(buff), szUpdateFileName0);
 	if (e != 0) {

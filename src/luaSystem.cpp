@@ -34,6 +34,7 @@
 
 #include "GDPlay.hpp"
 #include "GPlayers.h"
+#include "TextEncoding.h"
 
 //メモリリーク検出用
 #include <crtdbg.h>  
@@ -120,8 +121,9 @@ int luaReceiveMessageClear(lua_State *L)
 
 int luaFileOpen(lua_State *L)
 {
-	char str[_MAX_PATH];
-	char *name = (char *)lua_tostring(L, 1);
+	char str[_MAX_PATH * 2];
+	char name[_MAX_PATH];
+	TextEncoding_ShiftJISToSystem(lua_tostring(L, 1), name, sizeof(name));
 	char *mode = (char *)lua_tostring(L, 2);
 	char szDrive[_MAX_DRIVE + 1];	// ドライブ名格納領域 
 	char szPath[_MAX_PATH + 1];	// パス名格納領域 
@@ -312,7 +314,8 @@ int luaSetRegulationFlag(lua_State *L)
 }
 int luaLoadLand(lua_State *L)
 {
-	char *str = (char*)lua_tostring(L, 1);
+	char str[_MAX_PATH];
+	TextEncoding_ShiftJISToSystem(lua_tostring(L, 1), str, sizeof(str));
 	int r = 0;
 	char st[_MAX_PATH];
 	if (strcmp(szLandFileName0, str) != 0) {
@@ -1420,6 +1423,7 @@ int luaSystemInit() {
 	luaopen_table(g_SystemLua);
 	luaopen_math(g_SystemLua);
 	//      luaopen_io(g_SystemLua);
+	luaConvertPathArguments(g_SystemLua);
 	int e = lua_dobuffer(g_SystemLua, SystemSource, strlen(SystemSource), "System.rcs");
 	if (e != 0) {
 		SystemErrorCode = -1;

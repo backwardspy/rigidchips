@@ -13,6 +13,7 @@
 #include <rmxftmpl.h>
 #include "D3DFile.h"
 #include "DXUtil.h"
+#include "TextEncoding.h"
 
 
 
@@ -112,7 +113,7 @@ HRESULT CD3DMesh::Create(LPDIRECT3DDEVICE9 pd3dDevice, TCHAR* strFilename)
 			{
 				TCHAR strTexture[MAX_PATH];
 				TCHAR strTextureTemp[MAX_PATH];
-				DXUtil_ConvertAnsiStringToGenericCb(strTextureTemp, d3dxMtrls[i].pTextureFilename, sizeof(strTextureTemp));
+				TextEncoding_ShiftJISToSystem(d3dxMtrls[i].pTextureFilename, strTextureTemp, sizeof(strTextureTemp));
 				DXUtil_FindMediaFileCb(strTexture, sizeof(strTexture), strTextureTemp);
 
 				if (FAILED(D3DXCreateTextureFromFile(pd3dDevice, strTexture,
@@ -194,7 +195,7 @@ HRESULT CD3DMesh::Create(LPDIRECT3DDEVICE9 pd3dDevice,
 			{
 				TCHAR strTexture[MAX_PATH];
 				TCHAR strTextureTemp[MAX_PATH];
-				DXUtil_ConvertAnsiStringToGenericCb(strTextureTemp, d3dxMtrls[i].pTextureFilename, sizeof(strTextureTemp));
+				TextEncoding_ShiftJISToSystem(d3dxMtrls[i].pTextureFilename, strTextureTemp, sizeof(strTextureTemp));
 				DXUtil_FindMediaFileCb(strTexture, sizeof(strTexture), strTextureTemp);
 
 				if (FAILED(D3DXCreateTextureFromFile(pd3dDevice, strTexture,

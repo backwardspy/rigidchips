@@ -1331,32 +1331,33 @@ INT CD3DApplication::Run()
 	bool bGotMsg;
 	MSG  msg;
 	msg.message = WM_NULL;
-	PeekMessage(&msg, NULL, 0U, 0U, PM_NOREMOVE);
+	// The Unicode functions keep all typed characters. The ANSI functions do not.
+	PeekMessageW(&msg, NULL, 0U, 0U, PM_NOREMOVE);
 
 	while (WM_QUIT != msg.message)
 	{
 		// Use PeekMessage() if the app is active, so we can use idle time to
 		// render the scene. Else, use GetMessage() to avoid eating CPU time.
 		if (m_bActive)
-			bGotMsg = (PeekMessage(&msg, NULL, 0U, 0U, PM_REMOVE) != 0);
+			bGotMsg = (PeekMessageW(&msg, NULL, 0U, 0U, PM_REMOVE) != 0);
 		else
-			bGotMsg = (GetMessage(&msg, NULL, 0U, 0U) != 0);
+			bGotMsg = (GetMessageW(&msg, NULL, 0U, 0U) != 0);
 
 		if (bGotMsg)
 		{
 			// Translate and dispatch the message
 			if (m_bFocus) {
-				if (0 == TranslateAccelerator(m_hWnd, hAccel, &msg))
+				if (0 == TranslateAcceleratorW(m_hWnd, hAccel, &msg))
 				{
 					TranslateMessage(&msg);
-					DispatchMessage(&msg);
+					DispatchMessageW(&msg);
 				}
 			}
 			else {
-				if (0 == TranslateAccelerator(m_hWnd, hAccel2, &msg))
+				if (0 == TranslateAcceleratorW(m_hWnd, hAccel2, &msg))
 				{
 					TranslateMessage(&msg);
-					DispatchMessage(&msg);
+					DispatchMessageW(&msg);
 				}
 			}
 		}

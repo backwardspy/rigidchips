@@ -599,7 +599,7 @@ static void ChangeControl(HWND hDlg, InputDialogState* pState)
 		TEXT("%s on %s for \"%s\".\n\nPress Esc to cancel."),
 		strOperation, didi.tszInstanceName, pAction->lptszActionName);
 
-	const INT_PTR result = DialogBoxParam(GetModuleHandle(NULL), MAKEINTRESOURCE(IDD_INPUTCAPTURE), hDlg,
+	const INT_PTR result = DialogBoxParamW(GetModuleHandle(NULL), MAKEINTRESOURCEW(IDD_INPUTCAPTURE), hDlg,
 		CaptureDialogProc, (LPARAM)&capture);
 	const BOOL bCaptured = result == IDOK && capture.bCaptured;
 	const BOOL bKeyboard = capture.bKeyboard;
@@ -715,7 +715,7 @@ void InputDialog_Show(HWND hWndParent, CInputDeviceManager* pManager, LPCTSTR st
 	state.rgAction = new DIACTION[state.diaf.dwNumActions];
 	state.diaf.rgoAction = state.rgAction;
 
-	DialogBoxParam(GetModuleHandle(NULL), MAKEINTRESOURCE(IDD_INPUTMAP), hWndParent, InputDialogProc, (LPARAM)&state);
+	DialogBoxParamW(GetModuleHandle(NULL), MAKEINTRESOURCEW(IDD_INPUTMAP), hWndParent, InputDialogProc, (LPARAM)&state);
 
 	delete[] state.rgAction;
 }

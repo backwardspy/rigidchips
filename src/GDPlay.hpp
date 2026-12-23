@@ -9,6 +9,7 @@
 #include <dplobby.h>
 #include <dxerr9.h>
 #include <locale.h>
+#include "TextEncoding.h"
 
 //メモリリーク検出用
 #include <crtdbg.h>  
@@ -135,9 +136,7 @@ public:
 		if (m_pDP->GetApplicationDesc(dpnAppDesc, &size, 0) == S_OK) {
 			;
 			//ワイド文字列からマルチバイト文字列への変換
-			DWORD len = WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)dpnAppDesc->pwszSessionName, -1, NULL, 0, NULL, NULL);
-			WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)dpnAppDesc->pwszSessionName, -1, strSessionName, len, NULL, NULL);
-			strSessionName[len] = '\0';
+			TextEncoding_WideToShiftJIS(dpnAppDesc->pwszSessionName, strSessionName, 256);
 		}
 		SAFE_DELETE(dpnAppDesc);
 		return hr;
@@ -233,9 +232,7 @@ public:
 					if (FAILED(hr)) goto LCleanReturn;
 					char buf[256];
 					//ワイド文字列からマルチバイト文字列への変換
-					DWORD len = WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)wstrHostname, -1, NULL, 0, NULL, NULL);
-					WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)wstrHostname, -1, buf, len, NULL, NULL);
-					buf[len] = '\0';
+					TextEncoding_WideToShiftJIS(wstrHostname, buf, sizeof(buf));
 					//ホストネームの連結
 					if (i > 0) strcat(strHostName, " , ");
 					strcat(strHostName, buf);
@@ -295,12 +292,8 @@ public:
 		WCHAR wSessionName[256];
 		WCHAR wUsername[256];
 		//マルチバイト文字列からワイド文字列への変換
-		DWORD len = MultiByteToWideChar(CP_UTF8, 0, (LPCSTR)sessionName, -1, NULL, 0);
-		MultiByteToWideChar(CP_ACP, 0, (LPCSTR)sessionName, -1, wSessionName, len);
-		wSessionName[len] = '\0';
-		len = MultiByteToWideChar(CP_UTF8, 0, (LPCSTR)username, -1, NULL, 0);
-		MultiByteToWideChar(CP_ACP, 0, (LPCSTR)username, -1, wUsername, len);
-		wUsername[len] = '\0';
+		TextEncoding_ShiftJISToWide(sessionName, wSessionName, 256);
+		TextEncoding_ShiftJISToWide(username, wUsername, 256);
 
 
 		// DirectPlay8Addressオブジェクトの作成
@@ -391,12 +384,8 @@ public:
 		WCHAR wUsername[256] = { 0 };
 		WCHAR wHostname[256] = { 0 };
 		//マルチバイト文字列からワイド文字列への変換
-		DWORD len = MultiByteToWideChar(CP_UTF8, 0, (LPCSTR)hostname, -1, NULL, 0);
-		MultiByteToWideChar(CP_ACP, 0, (LPCSTR)hostname, -1, wHostname, len);
-		wHostname[len] = '\0';
-		len = MultiByteToWideChar(CP_UTF8, 0, (LPCSTR)username, -1, NULL, 0);
-		MultiByteToWideChar(CP_ACP, 0, (LPCSTR)username, -1, wUsername, len);
-		wUsername[len] = '\0';
+		TextEncoding_ShiftJISToWide(hostname, wHostname, 256);
+		TextEncoding_ShiftJISToWide(username, wUsername, 256);
 
 		// DirectPlay8Addressオブジェクトの作成
 		hr = CoCreateInstance(CLSID_DirectPlay8Address, NULL, CLSCTX_INPROC_SERVER,
@@ -555,9 +544,7 @@ public:
 		playerInfo->dwSize = sizeof(DPN_PLAYER_INFO);
 		m_pDP->GetPeerInfo(dpnid, playerInfo, &cbPlayerInfo, 0);
 		//ワイド文字列からマルチバイト文字列への変換
-		DWORD len = WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)playerInfo->pwszName, -1, NULL, 0, NULL, NULL);
-		WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)playerInfo->pwszName, -1, name, len, NULL, NULL);
-		name[len] = '\0';
+		TextEncoding_WideToShiftJIS(playerInfo->pwszName, name, MAX_PLAYER_NAME);
 		delete playerInfo;
 		return DPN_OK;
 	}
@@ -652,9 +639,7 @@ public:
 					if (pdpPlayerInfo->dwPlayerFlags & DPNPLAYER_HOST)
 						gdplay->m_dpnidHostPlayer = pCreatePlayerMsg->dpnidPlayer;
 					//ワイド文字列からマルチバイト文字列への変換
-					DWORD len = WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)pdpPlayerInfo->pwszName, -1, NULL, 0, NULL, NULL);
-					WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)pdpPlayerInfo->pwszName, -1, pPlayerInfo->strPlayerName, len, NULL, NULL);
-					pPlayerInfo->strPlayerName[len] = '\0';
+					TextEncoding_WideToShiftJIS(pdpPlayerInfo->pwszName, pPlayerInfo->strPlayerName, MAX_PLAYER_NAME);
 				}
 
 				SAFE_DELETE_ARRAY(pdpPlayerInfo);

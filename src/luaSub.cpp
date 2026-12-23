@@ -1,6 +1,7 @@
 #include "luaSub.hpp"
 #include "GDPlay.hpp"
 #include "GPlayers.h"
+#include "TextEncoding.h"
 
 
 //メモリリーク検出用
@@ -1111,5 +1112,56 @@ void luaUpdateVal() {
 				*(g_ValList[i].Ref[k]) = -g_ValList[i].Val;
 			else *(g_ValList[i].Ref[k]) = g_ValList[i].Val;
 		}
+	}
+}
+
+// Call the function in the first upvalue. First, convert the Shift-JIS text in
+// the arguments to the code page of the process.
+static int CallWithSystemPaths(lua_State *L)
+{
+	const int count = lua_gettop(L);
+	for (int i = 1; i <= count; i++) {
+		if (lua_type(L, i) != LUA_TSTRING) continue;
+		const char *str = lua_tostring(L, i);
+		bool ascii = true;
+		for (const char *c = str; *c != '\0' && ascii; c++) ascii = (*c & 0x80) == 0;
+		if (ascii) continue;
+		// UTF-8 uses a maximum of three bytes for each Shift-JIS byte.
+		const int size = (int)strlen(str) * 3 + 1;
+		char *converted = new char[size];
+		TextEncoding_ShiftJISToSystem(str, converted, size);
+		lua_pushstring(L, converted);
+		delete[] converted;
+		lua_replace(L, i);
+	}
+	lua_pushvalue(L, lua_upvalueindex(1));
+	lua_insert(L, 1);
+	lua_call(L, count, LUA_MULTRET);
+	return lua_gettop(L);
+}
+
+// Scripts use Shift-JIS paths. Put a wrapper around each Lua function that uses
+// a path. Call this function after you open the Lua libraries.
+void luaConvertPathArguments(lua_State *L)
+{
+	static const char *const functions[][2] = {
+		{ NULL, "dofile" }, { NULL, "loadfile" }, { NULL, "require" }, { NULL, "loadlib" },
+		{ "io", "open" }, { "io", "input" }, { "io", "output" }, { "io", "lines" }, { "io", "popen" },
+		{ "os", "execute" }, { "os", "remove" }, { "os", "rename" },
+	};
+	for (const auto &function : functions) {
+		if (function[0]) lua_getglobal(L, function[0]);
+		else lua_pushvalue(L, LUA_GLOBALSINDEX);
+		if (lua_istable(L, -1)) {
+			lua_pushstring(L, function[1]);
+			lua_pushstring(L, function[1]);
+			lua_rawget(L, -3);
+			if (lua_iscfunction(L, -1)) {
+				lua_pushcclosure(L, CallWithSystemPaths, 1);
+				lua_rawset(L, -3);
+			}
+			else lua_pop(L, 2);
+		}
+		lua_pop(L, 1);
 	}
 }

@@ -76,6 +76,9 @@
       <!-- 64-bit windows has no d3dxof.dll. only the CD3DFile class uses it, and the game does not use that class. with a delay load, windows does not load the dll. -->
       <DelayLoadDLLs>d3dxof.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>src\Rigid.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Platform)'=='Win32'">
     <Link>
@@ -164,6 +167,7 @@
     <ClInclude Include="src\GVector.hpp" />
     <ClInclude Include="src\InputDialog.h" />
     <ClInclude Include="src\InputMap.h" />
+    <ClInclude Include="src\TextEncoding.h" />
     <ClInclude Include="src\luaScript.hpp" />
     <ClInclude Include="src\luaSub.hpp" />
     <ClInclude Include="src\luaSystem.hpp" />
@@ -174,6 +178,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Rigid.ico" />
+    <None Include="src\Rigid.manifest" />
     <None Include="Start.bmp" />
   </ItemGroup>
   <ItemGroup>
@@ -192,6 +197,7 @@
     <ClCompile Include="src\GVector.cpp" />
     <ClCompile Include="src\InputDialog.cpp" />
     <ClCompile Include="src\InputMap.cpp" />
+    <ClCompile Include="src\TextEncoding.cpp" />
     <ClCompile Include="src\luaScript.cpp" />
     <ClCompile Include="src\luaSub.cpp" />
     <ClCompile Include="src\luaSystem.cpp" />

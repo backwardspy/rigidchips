@@ -18,6 +18,7 @@
 #include "Rigidmain.h"
 #include "InputMap.h"
 #include "InputDialog.h"
+#include "TextEncoding.h"
 #include "readData.hpp"
 #include "luaScript.hpp"
 #include "luaSystem.hpp"
@@ -401,7 +402,7 @@ void AttackDataDisp(char *s, DPNID dpnid, int attack) {
 		i++;
 		if (i >= GMAXATTACKLINE) i = 0;
 	}
-	SendDlgItemMessage(NetworkDlg, IDC_ATTACKTEXT, WM_SETTEXT, 0, (LPARAM)str);
+	TextEncoding_SetDlgItemText(NetworkDlg, IDC_ATTACKTEXT, str);
 	SendMessage(GetDlgItem(NetworkDlg, IDC_ATTACKTEXT), EM_SETSEL, 0, -1); //全てを選択
 	SendMessage(GetDlgItem(NetworkDlg, IDC_ATTACKTEXT), EM_SETSEL, -1, -1); //解除
 	SendMessage(GetDlgItem(NetworkDlg, IDC_ATTACKTEXT), EM_REPLACESEL, 0, (WPARAM)"_");
@@ -434,7 +435,7 @@ char  *ChatDataDisp(char *name, char *s) {
 		i++;
 		if (i >= GMAXCHATLINE) i = 0;
 	}
-	SendDlgItemMessage(NetworkDlg, IDC_CHATTEXT, WM_SETTEXT, 0, (LPARAM)str);
+	TextEncoding_SetDlgItemText(NetworkDlg, IDC_CHATTEXT, str);
 	SendMessage(GetDlgItem(NetworkDlg, IDC_CHATTEXT), EM_SETSEL, 0, -1); //全てを選択
 	SendMessage(GetDlgItem(NetworkDlg, IDC_CHATTEXT), EM_SETSEL, -1, -1); //解除
 	SendMessage(GetDlgItem(NetworkDlg, IDC_CHATTEXT), EM_REPLACESEL, 0, (WPARAM)"_");
@@ -718,7 +719,9 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			GSTREAM strm2;
 			strm2.code = 1;
 			char *str = (char*)strm2.data;
-			sprintf(str, "Land=%s(%X)", szLandFileName0, landCode);
+			char landName[_MAX_PATH];
+			TextEncoding_SystemToShiftJIS(szLandFileName0, landName, sizeof(landName));
+			sprintf(str, "Land=%s(%X)", landName, landCode);
 			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
@@ -728,7 +731,9 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 			GSTREAM strm2;
 			strm2.code = 1;
 			char *str = (char*)strm2.data;
-			sprintf(str, "Scenario=%s(%X)", szSystemFileName0, scenarioCode);
+			char scenarioName[_MAX_PATH];
+			TextEncoding_SystemToShiftJIS(szSystemFileName0, scenarioName, sizeof(scenarioName));
+			sprintf(str, "Scenario=%s(%X)", scenarioName, scenarioCode);
 			DWORD size = (DWORD)strlen(str) + 1 + sizeof(short);
 			g_DPlay->SendTo(playerInfo->dpnidPlayer, (BYTE*)&strm2, size);
 		}
@@ -778,7 +783,7 @@ HRESULT MyReceiveFunc(MYAPP_PLAYER_INFO* playerInfo, DWORD size, BYTE *stream) {
 	else if (code == NC_POST_KOKUTI) { //告知を出す
 		if (NetworkDlg) {
 			strcpy(Kokuti, (char*)data);
-			SendDlgItemMessage(NetworkDlg, IDC_KOKUTI, WM_SETTEXT, 0, (LPARAM)Kokuti);
+			TextEncoding_SetDlgItemText(NetworkDlg, IDC_KOKUTI, Kokuti);
 		}
 	}
 	else if (code == NC_FPS) { //FPS
@@ -863,7 +868,9 @@ void PlayersInfoDisp() {
 					sprintf(szMsg, "%02d %06X %c%c%s:C%d/I%d/R%d/Y%d", i, g_PlayerData[i].ReceiveData.info.color, c1, c2, g_PlayerData[i].ReceiveData.info.strPlayerName,
 						g_PlayerData[i].crush, g_PlayerData[i].init, g_PlayerData[i].reset, g_PlayerData[i].yforce);
 				}
-				SendMessage(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_ADDSTRING, 0, (LPARAM)szMsg);
+				WCHAR wideMsg[MAX_PATH];
+				TextEncoding_ShiftJISToWide(szMsg, wideMsg, MAX_PATH);
+				SendMessageW(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_ADDSTRING, 0, (LPARAM)wideMsg);
 			}
 		}
 		SendMessage(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_SETTOPINDEX, index, 0);
@@ -1452,7 +1459,7 @@ INT_PTR CALLBACK DlgDataProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			}
 			fclose(fp);
 		}
-		SendDlgItemMessage(hDlg, IDC_EDIT1, WM_SETTEXT, 0, (LPARAM)ChipDataStrng);
+		TextEncoding_SetDlgItemText(hDlg, IDC_EDIT1, ChipDataStrng);
 		break;
 	case WM_CLOSE:
 		if (hDlg)DestroyWindow(hDlg);
@@ -1643,16 +1650,16 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 		else if (g_DPlay->GetConnect()) g_DPlay->GetSessionName(str);
 		else str[0] = '\0';
 
-		if (str[0] != 0) SendDlgItemMessage(hDlg, IDC_SESSIONEDIT, WM_SETTEXT, 0, (LPARAM)str);
+		if (str[0] != 0) TextEncoding_SetDlgItemText(hDlg, IDC_SESSIONEDIT, str);
 		if (g_DPlay->GetLocalPlayerDPNID() != 0) g_DPlay->GetPlayersName(g_DPlay->GetLocalPlayerDPNID(), PlayerName);
-		SendDlgItemMessage(hDlg, IDC_USEREDIT, WM_SETTEXT, 0, (LPARAM)PlayerName);
+		TextEncoding_SetDlgItemText(hDlg, IDC_USEREDIT, PlayerName);
 		sprintf(str, "%d", PortNo);
 		SendDlgItemMessage(hDlg, IDC_PORTEDIT, WM_SETTEXT, 0, (LPARAM)str);
 		str[0] = '\0';
 		if ((st&BST_CHECKED) == 0) strcpy(str, HostName);
 		else if (n != 0) g_DPlay->GetHostName(str, str2);
 		else str[0] = '\0';
-		SendDlgItemMessage(hDlg, IDC_HOSTEDIT, WM_SETTEXT, 0, (LPARAM)str);
+		TextEncoding_SetDlgItemText(hDlg, IDC_HOSTEDIT, str);
 		if (g_DPlay->GetLocalPlayerDPNID() == 0) {
 			sprintf(str, "Push 'Start' to Hosting or Connecting");
 			//					SendMessage(GetDlgItem(hDlg,IDC_HOSTRADIO), BM_SETCHECK, (WPARAM)BST_CHECKED, 0);
@@ -1706,11 +1713,13 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 			CopyRect((LPRECT)&rc, (LPRECT)&lpds->rcItem);
 			rc.left += 20;
 			rc.right += 20;
-			char str[256];
-			if (SendMessage(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_GETTEXT, (WPARAM)lpds->itemID, (LPARAM)str) > 1) {
-				;
+			char str[MAX_PATH];
+			WCHAR wideStr[MAX_PATH];
+			if (SendMessageW(GetDlgItem(NetworkDlg, IDC_PLAYERLIST), LB_GETTEXT, (WPARAM)lpds->itemID, (LPARAM)wideStr) > 1) {
+				TextEncoding_WideToShiftJIS(wideStr, str, sizeof(str));
 				char *str2 = &str[10];
-				char *str3 = &str[12];
+				// The first 12 characters are always ASCII.
+				const WCHAR *str3 = &wideStr[12];
 				int h = rc.bottom - rc.top;
 				//				str[6]='\0';
 				BYTE r, g, b;
@@ -1752,7 +1761,7 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 				//SetBkMode(lpds->hDC, TRANSPARENT); 
 				TextOut(lpds->hDC, rc.left - 20, rc.top, str, (DWORD)strlen(str));
 				rc.left += h + 6;
-				TextOut(lpds->hDC, rc.left, rc.top, str3, (DWORD)strlen(str3));
+				TextOutW(lpds->hDC, rc.left, rc.top, str3, lstrlenW(str3));
 			}
 		}
 		return TRUE;
@@ -1791,7 +1800,7 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 		{
 			char str1[1000];
 			char str2[MAX_PLAYER_NAME];
-			SendDlgItemMessage(hDlg, IDC_CHATEDIT, WM_GETTEXT, 256, (LPARAM)str1);
+			TextEncoding_GetDlgItemText(hDlg, IDC_CHATEDIT, str1, 256);
 			if (str1[0] != '\0') {
 				GSTREAM stream;
 				if (str1[0] == '&') {
@@ -1861,7 +1870,7 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 						sprintf(w, "%s:%s", name, strm);
 						strcpy(Kokuti, w);
 						size = (DWORD)strlen(w) + 1 + sizeof(short);
-						SendDlgItemMessage(NetworkDlg, IDC_KOKUTI, WM_SETTEXT, 0, (LPARAM)Kokuti);
+						TextEncoding_SetDlgItemText(NetworkDlg, IDC_KOKUTI, Kokuti);
 						id = -1;
 					}
 					else if (str1[1] == 'F' || str1[1] == 'f') {
@@ -1907,7 +1916,7 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 		break;
 		case IDC_COLORBUTTON | (BN_CLICKED << 16) :
 		{
-			SendDlgItemMessage(hDlg, IDC_USEREDIT, WM_GETTEXT, MAX_PLAYER_NAME, (LPARAM)PlayerName);
+			TextEncoding_GetDlgItemText(hDlg, IDC_USEREDIT, PlayerName, sizeof(PlayerName));
 			TCHAR* strLastSharp = _tcsrchr(PlayerName, TEXT('#'));
 			DWORD color = 0xffffff;
 			if (strLastSharp) {
@@ -1929,7 +1938,7 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 			r = ChooseColor(&cc);
 			color = ((cc.rgbResult >> 16) & 0xff) + (cc.rgbResult & 0xff00) + ((cc.rgbResult & 0xff) << 16);
 			sprintf(PlayerName, "%s#%06X", PlayerName, color);
-			SendDlgItemMessage(hDlg, IDC_USEREDIT, WM_SETTEXT, 0, (LPARAM)PlayerName);
+			TextEncoding_SetDlgItemText(hDlg, IDC_USEREDIT, PlayerName);
 		}
 												  break;
 		case IDC_RETURNMAIN:
@@ -2020,8 +2029,8 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 				char str1[256];
 				SendDlgItemMessage(hDlg, IDC_PORTEDIT, WM_GETTEXT, 256, (LPARAM)str1);
 				sscanf(str1, "%d", &PortNo);
-				SendDlgItemMessage(hDlg, IDC_SESSIONEDIT, WM_GETTEXT, 256, (LPARAM)SessionName);
-				SendDlgItemMessage(hDlg, IDC_USEREDIT, WM_GETTEXT, 256, (LPARAM)PlayerName);
+				TextEncoding_GetDlgItemText(hDlg, IDC_SESSIONEDIT, SessionName, sizeof(SessionName));
+				TextEncoding_GetDlgItemText(hDlg, IDC_USEREDIT, PlayerName, sizeof(PlayerName));
 				g_DPlay->NewSession(SessionName, PlayerName, PortNo, g_guidApp);
 				//							g_DPlay->GetHostName(str1,str2);
 			}
@@ -2030,8 +2039,8 @@ INT_PTR CALLBACK DlgNetworkProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPar
 				char str1[256];
 				SendDlgItemMessage(hDlg, IDC_PORTEDIT, WM_GETTEXT, 256, (LPARAM)str1);
 				sscanf(str1, "%d", &PortNo);
-				SendDlgItemMessage(hDlg, IDC_HOSTEDIT, WM_GETTEXT, 256, (LPARAM)HostName);
-				SendDlgItemMessage(hDlg, IDC_USEREDIT, WM_GETTEXT, 256, (LPARAM)PlayerName);
+				TextEncoding_GetDlgItemText(hDlg, IDC_HOSTEDIT, HostName, sizeof(HostName));
+				TextEncoding_GetDlgItemText(hDlg, IDC_USEREDIT, PlayerName, sizeof(PlayerName));
 				g_DPlay->ConnectSession(HostName, PlayerName, PortNo, g_guidApp);
 				//							g_DPlay->GetSessionName(str1);
 			}
@@ -3537,14 +3546,30 @@ static void WriteIntSetting(LPCTSTR name, DWORD value)
 	WritePrivateProfileString(SETTINGS_SECTION, name, buf, s_SettingsFile);
 }
 
+#define SETTING_TEXT_SIZE 1024
 static void WriteStringSetting(LPCTSTR name, LPCTSTR value)
 {
 	// Put quotes around the value.
 	// The quotes make GetPrivateProfileString keep the spaces at the start and end of the value.
-	TCHAR buf[MAX_PATH + 3];
-	_sntprintf(buf, MAX_PATH + 2, TEXT("\"%s\""), value);
-	buf[MAX_PATH + 2] = TEXT('\0');
+	TCHAR buf[SETTING_TEXT_SIZE + 3];
+	_sntprintf(buf, SETTING_TEXT_SIZE + 2, TEXT("\"%s\""), value);
+	buf[SETTING_TEXT_SIZE + 2] = TEXT('\0');
 	WritePrivateProfileString(SETTINGS_SECTION, name, buf, s_SettingsFile);
+}
+
+// The game keeps the network names as Shift-JIS. The settings file does not.
+static void ReadTextSetting(HKEY hkey, LPCTSTR name, char* value, DWORD cch, LPCTSTR def)
+{
+	TCHAR buf[SETTING_TEXT_SIZE];
+	ReadStringSetting(hkey, name, buf, SETTING_TEXT_SIZE, def);
+	TextEncoding_SystemToShiftJIS(buf, value, (int)cch);
+}
+
+static void WriteTextSetting(LPCTSTR name, const char* value)
+{
+	TCHAR buf[SETTING_TEXT_SIZE];
+	TextEncoding_ShiftJISToSystem(value, buf, SETTING_TEXT_SIZE);
+	WriteStringSetting(name, buf);
 }
 
 //-----------------------------------------------------------------------------
@@ -3598,11 +3623,11 @@ VOID CMyD3DApplication::ReadSettings()
 
 	ReadStringSetting(hkey, TEXT("CurrWorkDir"), s_CurrDataDir, MAX_PATH, s_DataDir);
 
-	ReadStringSetting(hkey, TEXT("SessionName"), SessionName, 256, TEXT("RigidChips"));
+	ReadTextSetting(hkey, TEXT("SessionName"), SessionName, 256, TEXT("RigidChips"));
 	if (SessionName[0] == '\0') strcpy(SessionName, "RigidChips");
-	ReadStringSetting(hkey, TEXT("PlayerName"), PlayerName, MAX_PLAYER_NAME, TEXT("Player"));
+	ReadTextSetting(hkey, TEXT("PlayerName"), PlayerName, MAX_PLAYER_NAME, TEXT("Player"));
 	if (PlayerName[0] == '\0') strcpy(PlayerName, "Player");
-	ReadStringSetting(hkey, TEXT("HostName"), HostName, 256, TEXT("localhost"));
+	ReadTextSetting(hkey, TEXT("HostName"), HostName, 256, TEXT("localhost"));
 	if (HostName[0] == '\0') strcpy(HostName, "localhost");
 	ReadIntSetting(hkey, TEXT("PortNo"), &PortNo);
 	if (PortNo == 0) PortNo = 2345;
@@ -3647,9 +3672,9 @@ VOID CMyD3DApplication::WriteSettings()
 	WriteIntSetting(TEXT("NameSize"), (DWORD)(g_NameSize * 1000));
 	WriteStringSetting(TEXT("CurrWorkDir"), s_CurrDataDir);
 
-	WriteStringSetting(TEXT("SessionName"), SessionName);
-	WriteStringSetting(TEXT("PlayerName"), PlayerName);
-	WriteStringSetting(TEXT("HostName"), HostName);
+	WriteTextSetting(TEXT("SessionName"), SessionName);
+	WriteTextSetting(TEXT("PlayerName"), PlayerName);
+	WriteTextSetting(TEXT("HostName"), HostName);
 	WriteIntSetting(TEXT("PortNo"), PortNo);
 
 	WriteIntSetting(TEXT("GraphicBoardType"), GraphicBoardType);
@@ -4027,8 +4052,12 @@ HRESULT CMyD3DApplication::SaveLog(char *fname)
 	fprintf(fp2, "%d ", ScriptFlag);
 	fprintf(fp2, "%d ", EfficientFlag);
 	//	fprintf(fp2,"%d\n",EfficientFlag);
-	fprintf(fp2, "%s\n", szUpdateFileName0);
-	fprintf(fp2, "%s\n", szLandFileName0);
+	// Logs contain Shift-JIS file names, the same as 1.5B26 logs.
+	char logFileName[_MAX_PATH];
+	TextEncoding_SystemToShiftJIS(szUpdateFileName0, logFileName, sizeof(logFileName));
+	fprintf(fp2, "%s\n", logFileName);
+	TextEncoding_SystemToShiftJIS(szLandFileName0, logFileName, sizeof(logFileName));
+	fprintf(fp2, "%s\n", logFileName);
 	for (int i = 0;i < g_World->ChipCount;i++) {
 		SaveProp(fp2, i);
 	}
@@ -4105,7 +4134,9 @@ HRESULT CMyD3DApplication::LoadLog(char *fname)
 	lstrcpy(szUpdateFileName, s_DataDir);
 	lstrcat(szUpdateFileName, TEXT("\\"));
 	lstrcat(szUpdateFileName, szUpdateFileName0);
-	fscanf(fp, "%s\n", szTempFileName0);
+	char logLandName[_MAX_PATH];
+	fscanf(fp, "%259s\n", logLandName);
+	TextEncoding_ShiftJISToSystem(logLandName, szTempFileName0, sizeof(szTempFileName0));
 	CopyChip(g_World->RecRigid, g_World->Rigid);
 	//	CopyObject(g_World->RecObject,g_World->Object);
 	for (i = 0;i < g_World->ChipCount;i++) {
@@ -4320,7 +4351,8 @@ char *LoadGame(char *fname)
 	char str[512];
 	static char landfilename[512];
 	fscanf(fp, "%s %g", str, &ver);
-	fscanf(fp, "%s", &landfilename);
+	fscanf(fp, "%511s", str);
+	TextEncoding_ShiftJISToSystem(str, landfilename, sizeof(landfilename));
 	while (true) {
 		char ch;
 		do {
@@ -4848,7 +4880,8 @@ HRESULT CMyD3DApplication::_show_network()
 			this->Resize3DEnvironment();
 		}
 		if (NetworkDlg == NULL) {
-			NetworkDlg = CreateDialog((HINSTANCE)GetModuleHandle(NULL), MAKEINTRESOURCE(IDD_NETDIALOG), NULL, DlgNetworkProc);
+			// An ANSI edit control cannot show UTF-8 text. Thus, make a Unicode dialog.
+			NetworkDlg = CreateDialogW((HINSTANCE)GetModuleHandle(NULL), MAKEINTRESOURCEW(IDD_NETDIALOG), NULL, DlgNetworkProc);
 		}
 
 		ShowWindow(NetworkDlg, SW_SHOW);
@@ -4961,8 +4994,9 @@ HRESULT CMyD3DApplication::_update_information(DWORD t)
 				EnableWindow(GetDlgItem(NetworkDlg, IDC_COLORBUTTON), FALSE);
 				SendMessage(GetDlgItem(NetworkDlg, IDC_CHATEDIT), EM_SETREADONLY, 0, 0);
 				g_DPlay->SetConnect(TRUE);
-				g_DPlay->GetSessionName(str);
-				SendMessage(GetDlgItem(NetworkDlg, IDC_SESSIONEDIT), WM_SETTEXT, 0, (LPARAM)str);
+				char sessionName[256];
+				g_DPlay->GetSessionName(sessionName);
+				TextEncoding_SetDlgItemText(NetworkDlg, IDC_SESSIONEDIT, sessionName);
 			}
 			PlayersInfoDisp();
 		}
@@ -5311,7 +5345,7 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 			ofn.lpstrFilter = szFilter;
 			ofn.nFilterIndex = 1;
 			ofn.lpstrFile = szFileName;
-			ofn.nMaxFile = 512;
+			ofn.nMaxFile = MAX_PATH;
 			ofn.lpstrInitialDir = s_CurrDataDir;
 			ofn.lpstrTitle = "Open Chips-Data";
 			ofn.lpstrDefExt = "txt;RCD";
@@ -5426,7 +5460,7 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 			ofn.nFilterIndex = 1;
 			ofn.lpstrFile = szFileName;
 			ofn.lpstrInitialDir = s_CurrDataDir;
-			ofn.nMaxFile = 512;
+			ofn.nMaxFile = MAX_PATH;
 			ofn.lpstrTitle = "Open Land-Data";
 			ofn.lpstrDefExt = "x";
 			ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
@@ -5513,7 +5547,7 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 			ofn.nFilterIndex = 1;
 			ofn.lpstrFile = szFileName;
 			ofn.lpstrInitialDir = s_CurrDataDir;
-			ofn.nMaxFile = 512;
+			ofn.nMaxFile = MAX_PATH;
 			ofn.lpstrTitle = "Open Game-Data";
 			ofn.lpstrDefExt = "rcg";
 			ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
@@ -5612,7 +5646,7 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 		ofn.nFilterIndex = 1;
 		ofn.lpstrFile = szFileName;
 		ofn.lpstrInitialDir = s_CurrDataDir;
-		ofn.nMaxFile = 512;
+		ofn.nMaxFile = MAX_PATH;
 		ofn.lpstrTitle = "Open Scenario-Data";
 		ofn.lpstrDefExt = "rcs";
 		ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
@@ -5689,7 +5723,7 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 		ofn.nFilterIndex = 1;
 		ofn.lpstrFile = szFileName;
 		ofn.lpstrInitialDir = s_CurrDataDir;
-		ofn.nMaxFile = 512;
+		ofn.nMaxFile = MAX_PATH;
 		ofn.lpstrTitle = "Save Log";
 		ofn.lpstrDefExt = "rcl";
 		ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
@@ -5751,7 +5785,7 @@ HRESULT CMyD3DApplication::_acquire_user_input()
 		ofn.lpstrFilter = szFilter;
 		ofn.nFilterIndex = 1;
 		ofn.lpstrFile = szFileName;
-		ofn.nMaxFile = 512;
+		ofn.nMaxFile = MAX_PATH;
 		ofn.lpstrInitialDir = s_CurrDataDir;
 		ofn.lpstrTitle = "Open Log-Data";
 		ofn.lpstrDefExt = "rcl";
@@ -5826,7 +5860,8 @@ HRESULT CMyD3DApplication::_display_data()
 		}
 		// Prompt the user to change the mode
 		if (SourceDlg == NULL) {
-			SourceDlg = CreateDialog((HINSTANCE)GetModuleHandle(NULL), MAKEINTRESOURCE(IDD_SOURCE), NULL, DlgDataProc);
+			// An ANSI edit control cannot show UTF-8 text. Thus, make a Unicode dialog.
+			SourceDlg = CreateDialogW((HINSTANCE)GetModuleHandle(NULL), MAKEINTRESOURCEW(IDD_SOURCE), NULL, DlgDataProc);
 		}
 		if (win == FALSE)
 		{
