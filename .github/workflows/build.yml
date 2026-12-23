@@ -1,0 +1,47 @@
+name: build
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    # we need the v145 toolchain
+    runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            platform: x64
+            output: Release
+            exe: Rigid.exe
+          - arch: x86
+            platform: Win32
+            output: Release32
+            exe: Rigid32.exe
+    steps:
+      - name: preserve line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - name: build
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\amd64\MSBuild.exe | Select-Object -First 1
+          & $msbuild Rigid8.sln -p:Configuration=Release -p:Platform=${{ matrix.platform }} -v:m
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rigidchips-${{ matrix.arch }}
+          if-no-files-found: error
+          path: |
+            ${{ matrix.output }}/${{ matrix.exe }}
+            ${{ matrix.output }}/lua50.dll
+            ${{ matrix.output }}/Data/
+            ${{ matrix.output }}/Resources/
