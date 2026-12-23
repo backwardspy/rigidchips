@@ -4408,7 +4408,7 @@ HFONT hFont = CreateFont(
 	*/
 	//	HFONT hFont = (HFONT) GetStockObject(OEM_FIXED_FONT);
 	//HFONT hFont = CreateFontIndirect(&lfFont);
-	D3DXCreateFont(m_pd3dDevice, 12, 0, FW_BOLD, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, "\0", &g_pFont);
+	D3DXCreateFont(m_pd3dDevice, 12, 0, FW_BOLD, 0, 0, SHIFTJIS_CHARSET, OUT_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, "\0", &g_pFont);
 	//DeleteObject(hFont);
 	// Create a teapot mesh using D3DX
 
@@ -8671,6 +8671,29 @@ HRESULT CMyD3DApplication::Render()
 
 
 
+// This function draws a line of script text with an outline. Lines that start
+// with '&' and lines with Japanese characters use the Japanese font.
+static void DrawScriptText(CD3DFont *font, const char *text, int x, int y, D3DCOLOR outlineColour, D3DCOLOR colour)
+{
+	static const POINT offsets[] = { { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 0, 0 } };
+	bool japanese = text[0] == '&';
+	if (japanese) text++;
+	for (const char *c = text; *c != '\0' && !japanese; c++) japanese = *c < 0;
+
+	// Scripts use Shift-JIS on all systems. The system code page can be different.
+	WCHAR wideText[512];
+	if (japanese && MultiByteToWideChar(932, 0, text, -1, wideText, ARRAYSIZE(wideText)) == 0) return;
+
+	for (const POINT &offset : offsets) {
+		const D3DCOLOR drawColour = (offset.x == 0) ? colour : outlineColour;
+		if (japanese) {
+			RECT rc = { x + offset.x, y + offset.y, 16 * 40, 16 };
+			g_pFont->DrawTextW(NULL, wideText, -1, &rc, DT_NOCLIP, drawColour);
+		}
+		else font->DrawText((float)(x + offset.x), (float)(y + offset.y), drawColour, text);
+	}
+}
+
 //-----------------------------------------------------------------------------
 // Name: RenderText()
 // Desc: Renders stats and help text to the scene.
@@ -8739,42 +8762,7 @@ HRESULT CMyD3DApplication::RenderText()
 		//システム出力
 		for (i = 0;i < GOUTPUTMAX;i++) {
 			fNextLine += 15.0f;
-			bool japan = false;
-			if (SystemOutput[i][0] == '&') {
-				japan = true;
-				lstrcpy(szMsg, &SystemOutput[i][1]);
-			}
-			else {
-				lstrcpy(szMsg, SystemOutput[i]);
-				for (unsigned int j = 0;j < (unsigned int)strlen(SystemOutput[i]);j++) {
-					if (SystemOutput[i][j] < 0) {
-						japan = true;
-						break;
-					}
-				}
-			}
-			int left = (int)w - 220;
-			int top = 30;
-			if (japan) {
-				RECT rc = { left + 16,top + (int)fNextLine,16 * 40,16 };
-				rc.left = left + 17;rc.top = top + (int)fNextLine + 1;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor2);
-				rc.left = left + 15;rc.top = top + (int)fNextLine - 1;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor2);
-				rc.left = left + 17;rc.top = top + (int)fNextLine - 1;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor2);
-				rc.left = left + 15;rc.top = top + (int)fNextLine + 1;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor2);
-				rc.left = left + 16;rc.top = top + (int)fNextLine;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor);
-			}
-			else {
-				m_pFont->DrawText((float)left + 17, top + fNextLine + 1, fontColor2, szMsg);
-				m_pFont->DrawText((float)left + 15, top + fNextLine - 1, fontColor2, szMsg);
-				m_pFont->DrawText((float)left + 17, top + fNextLine - 1, fontColor2, szMsg);
-				m_pFont->DrawText((float)left + 15, top + fNextLine + 1, fontColor2, szMsg);
-				m_pFont->DrawText((float)left + 16, top + fNextLine, fontColor, szMsg);
-			}
+			DrawScriptText(m_pFont, SystemOutput[i], (int)w - 220 + 16, 30 + (int)fNextLine, fontColor2, fontColor);
 			if (SystemErrorCode != 0) {
 				switch (SystemErrorCode) {
 				case -1:
@@ -8799,40 +8787,7 @@ HRESULT CMyD3DApplication::RenderText()
 		fNextLine = 0.0f;
 		for (i = 0;i < GOUTPUTMAX;i++) {
 			fNextLine += 15.0f;
-			bool japan = false;
-			if (ScriptOutput[i][0] == '&') {
-				japan = true;
-				lstrcpy(szMsg, &ScriptOutput[i][1]);
-			}
-			else {
-				lstrcpy(szMsg, ScriptOutput[i]);
-				for (int j = 0;j < (int)strlen(ScriptOutput[i]);j++) {
-					if (ScriptOutput[i][j] < 0) {
-						japan = true;
-						break;
-					}
-				}
-			}
-			if (japan) {
-				RECT rc = { 16,(long)fNextLine,16 * 40,16 };
-				rc.left = 17;rc.top = (long)fNextLine + 1;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor2);
-				rc.left = 15;rc.top = (long)fNextLine - 1;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor2);
-				rc.left = 17;rc.top = (long)fNextLine - 1;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor2);
-				rc.left = 15;rc.top = (long)fNextLine + 1;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor2);
-				rc.left = 16;rc.top = (long)fNextLine;
-				g_pFont->DrawText(NULL, szMsg, -1, &rc, DT_NOCLIP, fontColor);
-			}
-			else {
-				m_pFont->DrawText(17, fNextLine + 1, fontColor2, szMsg);
-				m_pFont->DrawText(15, fNextLine - 1, fontColor2, szMsg);
-				m_pFont->DrawText(17, fNextLine - 1, fontColor2, szMsg);
-				m_pFont->DrawText(15, fNextLine + 1, fontColor2, szMsg);
-				m_pFont->DrawText(16, fNextLine, fontColor, szMsg);
-			}
+			DrawScriptText(m_pFont, ScriptOutput[i], 16, (int)fNextLine, fontColor2, fontColor);
 		}
 	}
 
