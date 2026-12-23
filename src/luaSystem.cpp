@@ -799,18 +799,10 @@ int luaGetH(lua_State *L)
 	float z = (float)lua_tonumber(L, 2);
 	BOOL hit;
 	FLOAT dist;
-	LPDIRECT3DVERTEXBUFFER9 pVB;
-	LPDIRECT3DINDEXBUFFER9  pIB;
-	WORD*            pIndices;
-	D3DVERTEX*    pVertices;
 	if (g_pLandMesh == NULL) {
 		lua_pushnumber(L, -100000.0f);
 		return 1;
 	}
-	g_pLandMesh->GetSysMemMesh()->GetVertexBuffer(&pVB);
-	g_pLandMesh->GetSysMemMesh()->GetIndexBuffer(&pIB);
-	pIB->Lock(0, 0, (VOID**)&pIndices, 0);
-	pVB->Lock(0, 0, (VOID**)&pVertices, 0);
 	D3DXVECTOR3 v1, v2;
 	GVector dir2 = GVector(0, -1, 0);
 	v1.x = x;v1.y = 100000.0f;v1.z = z;
