@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+# don't allow concurrent runs, to stop an older build replacing a newer one
+concurrency:
+  group: ${{ github.workflow }}
+
 jobs:
   build:
     name: ${{ matrix.arch }}
@@ -45,3 +49,30 @@ jobs:
             ${{ matrix.output }}/lua50.dll
             ${{ matrix.output }}/Data/
             ${{ matrix.output }}/Resources/
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: dev-build
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: builds
+
+      - name: zip
+        run: |
+          for arch in x64 x86; do
+            (cd "builds/rigidchips-$arch" && zip -qr "../../rigidchips-$arch.zip" .)
+          done
+
+      - name: update release
+        run: |
+          gh release view "$TAG" > /dev/null || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "latest" --notes ""
+          gh release upload "$TAG" rigidchips-x64.zip rigidchips-x86.zip --clobber
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true
+          gh release edit "$TAG" --notes "rolling release, last built from $GITHUB_SHA"
